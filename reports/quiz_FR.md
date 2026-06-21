@@ -87,3 +87,16 @@ R. Le temps d'attente (nb d'essais jusqu'au prochain succès) d'un processus de 
 
 **Q. La propriété « sans mémoire » et en quoi elle réfute « il est dû » ?**
 R. `P(T > m+n | T > m) = P(T > n)` : le processus ne « se souvient » pas du temps déjà attendu. Qu'un numéro soit absent depuis 5 ou 30 tirages, sa probabilité de sortir au prochain reste **6/49**. Le passé ne porte **aucune** information prédictive → le sophisme du joueur est faux.
+
+---
+
+## Phase 1 — Test 3 (Main chaude)
+
+**Q. Le modèle / H0 : qu'est-ce qu'une « série » et que vaut P(sort | série de k) sous H0 ?**
+R. La **série (streak)** d'un numéro = nombre de tirages **consécutifs** où il vient d'apparaître, juste avant t. Sous H0 (indépendance), `P(sort en t | série de k) = 6/49`, **quel que soit k** : les tirages étant indépendants, la série récente ne porte aucune information. La main chaude prédit `> 6/49` ; H0 dit `= 6/49`.
+
+**Q. Quelle loi / quel test pour chaque longueur de série k ?**
+R. Pour chaque k, on a `n_k` occasions (un numéro était sur une série de k) et on compte combien de fois il **réapparaît** au tirage suivant → `Binomial(n_k, 6/49)`. Test **binomial exact** par k, avec IC.
+
+**Q. Pourquoi corriger (Bonferroni) ? Et le problème des grands k ?**
+R. On teste plusieurs k → comparaisons multiples → correction `α/(nb de k)`. Pour les **grands** k, `n_k` est **petit** (apparaître k fois d'affilée a une proba ≈ (6/49)^k, minuscule) → IC larges → un `P(sort)` élevé à k=4 est probablement du **bruit**, pas un signal.

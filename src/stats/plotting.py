@@ -7,10 +7,88 @@ from src.stats.frequencies import (number_counts, frequency_test, chi2_uniformit
                                     chi2_montecarlo, min_detectable_bias_targeted)
 from scipy import stats as _stats
 from src.stats.gaps import compute_gaps, gap_summary, gap_geometric_test, prob_given_age
+from src.stats.streaks import streak_test
 
 MAIN_COLS = ["n1", "n2", "n3", "n4", "n5", "n6"]
 
 
+def make_test3_figure(df, config=LOTTO_649, save_path="figures/fig04_test3_mainchaude.png",
+                      max_k=4):
+    """Page 'manuel' du Test 3 : P(sort | serie de k) vs 6/49."""
+
+    p0 = config.single_draw_probability
+    r = streak_test(df, config, max_k=max_k)
+    pmin, pmax = r["p_sort"].min(), r["p_sort"].max()
+    n_min = int(r["n"].min())
+    n_sig = int(r["signif_bonf"].sum())
+
+    sections = [
+        ("Hypothèse",
+         "La « main chaude » prétend qu'un numéro venant de sortir plusieurs fois d'affilée est "
+         "« chaud » et a plus de chances de continuer. Sous l'hypothèse d'indépendance, au "
+         f"contraire, P(sort | série de k) doit rester égale à {config.n_drawn}/{config.n_balls} "
+         f"≈ {p0:.3f}, quelle que soit la longueur de la série."),
+        ("Démarche",
+         f"Pour chaque longueur de série k (1 à {max_k}), on compte les occasions où un numéro "
+         "était sur une telle série, puis la fréquence de réapparition au tirage suivant. Chaque "
+         "k donne un test binomial exact contre 6/49, avec intervalle de confiance à 95 % et "
+         "correction de Bonferroni (comparaisons multiples)."),
+        ("Résultats",
+         f"De k = 1 à {max_k}, la probabilité de réapparaître reste proche de 6/49 (de {pmin:.3f} "
+         f"à {pmax:.3f}). " + ("Aucune" if n_sig == 0 else str(n_sig)) + " série n'est "
+         "significative après Bonferroni. Les séries longues reposent sur très peu d'occasions "
+         f"(n descend à {n_min}), de sorte que tout écart apparent relève du bruit."),
+        ("Conclusion",
+         "Être « chaud » ne change rien : une série de réussites ne prédit pas la suivante. La "
+         "main chaude est, comme le sophisme du joueur, une illusion née de notre besoin de voir "
+         "des motifs dans le hasard."),
+    ]
+    cap = (f"Figure 4 — P(un numéro sort | série de k apparitions consécutives), IC 95 %, "
+           f"k = 1 à {max_k}. La ligne marque 6/49 ; n = nombre d'occasions.")
+
+    GAP_TT, GAP_SEC, LINE = 0.018, 0.030, 0.014
+
+    with plt.rc_context({"font.family": "serif"}):
+        fig = plt.figure(figsize=(8.5, 10.5))
+        fig.text(0.5, 0.975, "4.  Main chaude", fontsize=16, fontweight="bold",
+                 ha="center", va="top")
+
+        y = 0.945
+        for head, body in sections:
+            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+            y -= GAP_TT
+            w = textwrap.fill(body, 96)
+            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+
+        top = y - 0.01
+        ax = fig.add_axes([0.12, 0.17, 0.78, top - 0.17])
+        yerr = [r["p_sort"] - r["ci_low"], r["ci_high"] - r["p_sort"]]
+        ax.errorbar(r["streak"], r["p_sort"], yerr=yerr, fmt="o", color="#4a6f8a",
+                    markersize=6, capsize=4, linewidth=1, label="P(sort | série) ± IC 95 %")
+        ax.axhline(p0, color="crimson", linestyle="--", linewidth=1.2,
+                   label=f"{config.n_drawn}/{config.n_balls} ≈ {p0:.3f}")
+        # annoter le nombre d'occasions sous chaque point
+        for _, row in r.iterrows():
+            ax.annotate(f"n={int(row['n'])}", (row["streak"], row["ci_low"]),
+                        textcoords="offset points", xytext=(0, -12),
+                        ha="center", fontsize=8, color="0.4")
+        ax.set_xticks(r["streak"])
+        ax.set_ylim(0, max(0.22, r["ci_high"].max() * 1.1))
+        ax.set_xlabel("Longueur de la série (k)", fontsize=10)
+        ax.set_ylabel("P(sort au tirage suivant)", fontsize=10)
+        ax.legend(loc="upper left", fontsize=8, framealpha=0.95)
+        ax.set_axisbelow(True)
+        ax.grid(axis="y", color="0.9", linewidth=0.5)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+
+        fig.text(0.12, 0.17 - 0.065, textwrap.fill(cap, 100),
+                 fontsize=9, color="#444444", style="italic", va="top")
+
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+        plt.close(fig)
+    return save_path
 
 def make_test2_figure(df, config=LOTTO_649, save_path="figures/fig03_test2_gaps.png",
                       k_max=30, age_max=30):
