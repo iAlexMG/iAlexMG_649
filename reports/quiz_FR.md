@@ -126,3 +126,16 @@ R. On peut **énumérer** les `C(49,6)` combinaisons et compter combien donnent 
 
 **Q. z-test sur la moyenne : pourquoi plus puissant qu'un χ² pour un penchant bas/haut ?**
 R. Un penchant **monotone** décale la **moyenne** : tout le signal se concentre dans **un seul** nombre. Le χ² sur la forme entière éparpille son attention sur de nombreuses cellules → il **dilue** un décalage directionnel. Ciblé (moyenne/z) ≫ omnibus (χ²), comme en T1.
+
+---
+
+## Phase 1 — Test 6 (Investigation de l'anomalie)
+
+**Q. L'artefact de transcription est-il plausible ?**
+R. Non. Les données viennent de la **source officielle** Loto-Québec, et la cross-validation (Phase 0) a montré 99,8 % de concordance avec Kaggle + 0 doublon interne. Les valeurs sont donc fiables : le penchant est dans les résultats publiés, pas une erreur de saisie.
+
+**Q. Comment distinguer un fluke d'un biais réel et persistant ?**
+R. On découpe l'historique en **sous-périodes indépendantes** (décennies, tranches de 5 ans) et on regarde si le penchant (moyenne > 25) est **stable** partout. Un biais réel serait consistant ; un fluke serait concentré sur une période isolée.
+
+**Q. Même réel, pourquoi le biais est-il inexploitable ?**
+R. Parce que T1 + Bonferroni ont montré qu'**aucun numéro individuel ne dévie** significativement. Un décalage de +0,27 sur le numéro moyen (~1 %) ne dit pas *quels* numéros jouer ; gagner exige de matcher 6 numéros exacts, pas d'avoir la bonne moyenne. Statistiquement détectable (grand N), pratiquement nul.

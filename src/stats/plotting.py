@@ -12,9 +12,81 @@ from src.stats.independence import derived_series, runs_test, acf, ljung_box
 from src.stats.combinations import (exact_sum_distribution, sum_mean_ztest,
                                      sum_shape_chi2, parity_test)
 from scipy import stats
+from src.stats.investigation import mean_number_by_period
 
 MAIN_COLS = ["n1", "n2", "n3", "n4", "n5", "n6"]
 
+
+
+def make_test6_figure(df, config=LOTTO_649, save_path="figures/fig07_test6_investigation.png",
+                      period_years=5):
+    """Page 'manuel' du Test 6 : stabilite temporelle du penchant (numero moyen par periode)."""
+
+    theo = (config.n_balls + 1) / 2                      # = 25.0
+    tab = mean_number_by_period(df, config, period_years)
+    overall = df[MAIN_COLS].to_numpy().mean()
+    n_periods = len(tab)
+    n_above = int((tab["ci_low"] > theo).sum())          # periodes signif. > 25
+    stable = n_above >= n_periods / 2
+
+    sections = [
+        ("Hypothèse",
+         "Le Test 5 a révélé un léger penchant vers les gros numéros (numéro moyen "
+         f"{overall:.2f} contre {theo:.0f} attendu). S'il s'agit d'un biais réel, il doit être "
+         "stable d'une sous-période à l'autre ; un simple coup de chance serait concentré sur une "
+         "époque isolée."),
+        ("Démarche",
+         f"On découpe l'historique en tranches de {period_years} ans et on calcule le numéro moyen "
+         "de chaque tranche, avec son intervalle de confiance à 95 %. La source étant officielle et "
+         "déjà cross-validée (Phase 0), un artefact de transcription est exclu : reste à trancher "
+         "fluke contre biais réel."),
+        ("Résultats",
+         f"Sur {n_periods} sous-périodes, {n_above} affichent un numéro moyen significativement "
+         f"supérieur à {theo:.0f}. " + ("Le penchant se retrouve dans la plupart des tranches : il "
+         "est faible mais relativement stable." if stable else "Le penchant n'apparaît nettement "
+         "que par endroits : il ressemble davantage à une fluctuation qu'à un biais systématique.")),
+        ("Conclusion",
+         "Qu'il s'agisse d'un infime biais réel ou d'une fluctuation, l'écart est indiscernable à "
+         "l'échelle d'un tirage et surtout NON exploitable : aucun numéro individuel ne dévie "
+         "(Test 1). Au terme des six tests, le Lotto 6/49 est empiriquement indistinguable d'un "
+         "tirage aléatoire — et donc imprévisible."),
+    ]
+    cap = (f"Figure 7 — Numéro moyen par tranche de {period_years} ans (± IC 95 %). "
+           f"La ligne marque la valeur attendue {theo:.0f}.")
+
+    GAP_TT, GAP_SEC, LINE = 0.018, 0.030, 0.014
+
+    with plt.rc_context({"font.family": "serif"}):
+        fig = plt.figure(figsize=(8.5, 10.5))
+        fig.text(0.5, 0.975, "7.  Investigation de l'anomalie", fontsize=15,
+                 fontweight="bold", ha="center", va="top")
+
+        y = 0.945
+        for head, body in sections:
+            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+            y -= GAP_TT
+            w = textwrap.fill(body, 96)
+            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+
+        top = y - 0.01
+        ax = fig.add_axes([0.12, 0.17, 0.78, top - 0.17])
+        yerr = [tab["mean_number"] - tab["ci_low"], tab["ci_high"] - tab["mean_number"]]
+        ax.errorbar(tab["period"], tab["mean_number"], yerr=yerr, fmt="o", color="#4a6f8a",
+                    markersize=5, capsize=4, linewidth=1, label="Numéro moyen ± IC 95 %")
+        ax.axhline(theo, color="crimson", linestyle="--", linewidth=1.2, label=f"Attendu = {theo:.0f}")
+        ax.set_xlabel(f"Période (tranches de {period_years} ans)", fontsize=10)
+        ax.set_ylabel("Numéro moyen", fontsize=10)
+        ax.legend(loc="upper right", fontsize=8, framealpha=0.95)
+        ax.set_axisbelow(True); ax.grid(axis="y", color="0.9", linewidth=0.5)
+        ax.spines["top"].set_visible(False); ax.spines["right"].set_visible(False)
+
+        fig.text(0.12, 0.17 - 0.065, textwrap.fill(cap, 100),
+                 fontsize=9, color="#444444", style="italic", va="top")
+
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+        plt.close(fig)
+    return save_path
 
 def make_test5_figure(df, config=LOTTO_649, save_path="figures/fig06_test5_combinaisons.png"):
     """Page 'manuel' du Test 5 : somme (exacte) + parite (hypergeometrique) + z-test moyenne."""
