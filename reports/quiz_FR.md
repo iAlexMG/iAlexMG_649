@@ -113,3 +113,16 @@ R. Le **test des runs** détecte une non-aléatoire dans la **séquence des sign
 
 **Q. Définition du bruit blanc ? Pourquoi l'indépendance des tirages l'implique-t-elle ?**
 R. Bruit blanc = moyenne constante, variance constante, **autocorrélation nulle** à tout décalage ≠ 0. Si les tirages sont indépendants, la somme d'un tirage est calculée à partir de tirages indépendants → les sommes successives sont indépendantes → aucune autocorrélation → bruit blanc.
+
+---
+
+## Phase 1 — Test 5 (Combinaisons · somme · parité · z-test)
+
+**Q. Parité : pourquoi hypergéométrique et non binomiale ?**
+R. Sur 1 à 49 il y a **24 pairs** (2…48) et **25 impairs** (1…49). On tire 6 **sans remise** : tirer un pair réduit le stock de pairs restants → la probabilité change à chaque pioche. La loi exacte du nombre de pairs est donc **hypergéométrique** (la binomiale supposerait un tirage *avec* remise, p constant).
+
+**Q. Somme : pourquoi la distribution exacte plutôt que l'approximation normale ?**
+R. On peut **énumérer** les `C(49,6)` combinaisons et compter combien donnent chaque somme → pmf **exacte**, sans approximation, valable jusque dans les **queues** (là où le théorème central limite est le moins fiable).
+
+**Q. z-test sur la moyenne : pourquoi plus puissant qu'un χ² pour un penchant bas/haut ?**
+R. Un penchant **monotone** décale la **moyenne** : tout le signal se concentre dans **un seul** nombre. Le χ² sur la forme entière éparpille son attention sur de nombreuses cellules → il **dilue** un décalage directionnel. Ciblé (moyenne/z) ≫ omnibus (χ²), comme en T1.

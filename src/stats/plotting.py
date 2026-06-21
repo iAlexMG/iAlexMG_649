@@ -9,9 +9,108 @@ from scipy import stats as _stats
 from src.stats.gaps import compute_gaps, gap_summary, gap_geometric_test, prob_given_age
 from src.stats.streaks import streak_test
 from src.stats.independence import derived_series, runs_test, acf, ljung_box
+from src.stats.combinations import (exact_sum_distribution, sum_mean_ztest,
+                                     sum_shape_chi2, parity_test)
+from scipy import stats
 
 MAIN_COLS = ["n1", "n2", "n3", "n4", "n5", "n6"]
 
+
+def make_test5_figure(df, config=LOTTO_649, save_path="figures/fig06_test5_combinaisons.png"):
+    """Page 'manuel' du Test 5 : somme (exacte) + parite (hypergeometrique) + z-test moyenne."""
+
+    sums, pmf = exact_sum_distribution(config)
+    z = sum_mean_ztest(df, config)
+    chi2_sum, p_sum, _ = sum_shape_chi2(df, config)
+    chi2_par, p_par, _ = parity_test(df, config)
+    anomaly = abs(z["z"]) > 3
+
+    obs_sums = df[MAIN_COLS].sum(axis=1).to_numpy()
+    obs_prop = np.zeros(len(sums)); v, c = np.unique(obs_sums, return_counts=True)
+    obs_prop[v] = c / len(obs_sums)
+
+    n_even = sum(1 for x in range(1, config.n_balls + 1) if x % 2 == 0)
+    ks = np.arange(config.n_drawn + 1)
+    par_pmf = stats.hypergeom.pmf(ks, config.n_balls, n_even, config.n_drawn)
+    obs_par = (df[MAIN_COLS].to_numpy() % 2 == 0).sum(axis=1)
+    par_prop = np.bincount(obs_par, minlength=config.n_drawn + 1) / len(obs_par)
+
+    qualif = (f"un écart significatif — léger penchant vers les gros numéros (numéro moyen "
+              f"{z['obs_mean_number']:.2f} contre {z['theo_mean_number']:.2f} attendu)"
+              if anomaly else "rien de significatif")
+    sections = [
+        ("Hypothèse",
+         "Sous H0, la somme des 6 numéros suit la distribution combinatoire exacte des "
+         f"{config.n_balls} numéros (moyenne {z['theo_mean_sum']:.0f}), et le nombre de numéros "
+         "pairs suit une loi hypergéométrique (tirage sans remise de 6 parmi 24 pairs et 25 impairs)."),
+        ("Démarche",
+         "On compare les distributions observées aux lois exactes par un χ² (Figures 6a-b). On "
+         "ajoute surtout un test ciblé : un z-test sur la moyenne de la somme, plus sensible "
+         "qu'un χ² à un éventuel penchant monotone vers les bas ou les hauts numéros."),
+        ("Résultats",
+         f"La parité concorde avec l'hypergéométrique (χ² p = {p_par:.2f}) et la forme de la somme "
+         f"avec sa distribution exacte (χ² p = {p_sum:.2f}). Le z-test sur la moyenne donne "
+         f"{z['obs_mean_sum']:.2f} contre {z['theo_mean_sum']:.0f} attendu, soit z = {z['z']:.1f} "
+         f"(p = {z['pvalue']:.1g}) : {qualif}."),
+        ("Conclusion",
+         ("La forme globale ne révèle rien, mais le test ciblé de la moyenne détecte un très léger "
+          "biais vers les gros numéros — bien trop faible pour prédire un tirage, mais assez net "
+          "pour mériter une investigation (artefact de données ou biais réel ?), objet du Test 6."
+          if anomaly else
+          "Toutes les propriétés de combinaison concordent avec la théorie : aucune anomalie.")),
+    ]
+    cap_a = "Figure 6a — Distribution de la somme des 6 numéros (barres) vs distribution exacte (ligne)."
+    cap_b = "Figure 6b — Nombre de numéros pairs par tirage (barres) vs loi hypergéométrique (points)."
+
+    def style(ax):
+        ax.set_axisbelow(True); ax.grid(axis="y", color="0.9", linewidth=0.5)
+        ax.spines["top"].set_visible(False); ax.spines["right"].set_visible(False)
+        ax.tick_params(labelsize=8)
+
+    GAP_TT, GAP_SEC, LINE, CAP_GAP, chart_h = 0.018, 0.030, 0.014, 0.045, 0.165
+
+    with plt.rc_context({"font.family": "serif"}):
+        fig = plt.figure(figsize=(8.5, 12))
+        fig.text(0.5, 0.985, "6.  Propriétés des combinaisons", fontsize=15,
+                 fontweight="bold", ha="center", va="top")
+
+        y = 0.955
+        for head, body in sections:
+            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+            y -= GAP_TT
+            w = textwrap.fill(body, 96)
+            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+
+        # 6a : somme
+        top_a = y - 0.010
+        ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
+        ax_a.bar(sums, obs_prop, color="#4a6f8a", width=1.0, label="Observé")
+        ax_a.plot(sums, pmf, color="crimson", linewidth=1.2, label="Exact")
+        ax_a.axvline(z["theo_mean_sum"], color="black", linestyle=":", linewidth=1, label="Moyenne théo. (150)")
+        ax_a.axvline(z["obs_mean_sum"], color="crimson", linestyle="--", linewidth=1, label="Moyenne obs.")
+        ax_a.set_xlim(100, 200)
+        ax_a.set_xlabel("Somme des 6 numéros", fontsize=10); ax_a.set_ylabel("Proportion", fontsize=10)
+        ax_a.legend(loc="upper right", fontsize=7.5, framealpha=0.95)
+        style(ax_a)
+        cap_a_y = top_a - chart_h - CAP_GAP
+        fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100), fontsize=9, color="#444444", style="italic", va="top")
+
+        # 6b : parite
+        top_b = cap_a_y - 0.055
+        ax_b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
+        ax_b.bar(ks, par_prop, color="#4a6f8a", width=0.6, label="Observé")
+        ax_b.plot(ks, par_pmf, "o", color="crimson", markersize=6, label="Hypergéométrique")
+        ax_b.set_xticks(ks)
+        ax_b.set_xlabel("Nombre de numéros pairs (sur 6)", fontsize=10); ax_b.set_ylabel("Proportion", fontsize=10)
+        ax_b.legend(loc="upper right", fontsize=8, framealpha=0.95)
+        style(ax_b)
+        cap_b_y = top_b - chart_h - CAP_GAP
+        fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100), fontsize=9, color="#444444", style="italic", va="top")
+
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+        plt.close(fig)
+    return save_path
 
 
 def make_test4_figure(df, config=LOTTO_649, save_path="figures/fig05_test4_independance.png",
