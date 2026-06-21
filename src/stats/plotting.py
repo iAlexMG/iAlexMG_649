@@ -8,9 +8,97 @@ from src.stats.frequencies import (number_counts, frequency_test, chi2_uniformit
 from scipy import stats as _stats
 from src.stats.gaps import compute_gaps, gap_summary, gap_geometric_test, prob_given_age
 from src.stats.streaks import streak_test
+from src.stats.independence import derived_series, runs_test, acf, ljung_box
 
 MAIN_COLS = ["n1", "n2", "n3", "n4", "n5", "n6"]
 
+
+
+def make_test4_figure(df, config=LOTTO_649, save_path="figures/fig05_test4_independance.png",
+                      nlags=40, lb_lags=20):
+    """Page 'manuel' du Test 4 : correlogrammes (somme, parite) + runs + Ljung-Box."""
+
+    s_sum, s_par = derived_series(df)
+    N = len(df)
+    band = 1.96 / np.sqrt(N)
+    acf_sum, acf_par = acf(s_sum, nlags), acf(s_par, nlags)
+    _, _, runs_p = runs_test(s_sum)
+    _, p_lb_sum = ljung_box(s_sum, lb_lags)
+    _, p_lb_par = ljung_box(s_par, lb_lags)
+    out_sum = int(np.sum(np.abs(acf_sum) > band))
+    out_par = int(np.sum(np.abs(acf_par) > band))
+    lags = np.arange(1, nlags + 1)
+
+    sections = [
+        ("Hypothèse",
+         "Si les tirages sont indépendants dans le temps, toute série dérivée — comme la somme "
+         "des 6 numéros ou le nombre de numéros pairs à chaque tirage — doit être un bruit "
+         "blanc : aucune corrélation entre un tirage et les suivants."),
+        ("Démarche",
+         "On construit ces deux séries chronologiques, puis on cherche une mémoire temporelle "
+         "par le test des runs (regroupement/alternance autour de la médiane) et par "
+         f"l'autocorrélation, agrégée sur {lb_lags} décalages via le test de Ljung-Box. Les "
+         f"corrélogrammes (Figures 5a-b) affichent la bande de bruit blanc à ±1,96/√N."),
+        ("Résultats",
+         f"Test des runs sur la somme : p = {runs_p:.2f}. Ljung-Box : p = {p_lb_sum:.2f} (somme) "
+         f"et p = {p_lb_par:.2f} (parité) — aucune autocorrélation détectable. Sur {nlags} "
+         f"décalages, {out_sum} (somme) et {out_par} (parité) dépassent la bande, soit l'ordre "
+         f"attendu par pur hasard (≈ {nlags * 0.05:.0f})."),
+        ("Conclusion",
+         "Aucune structure temporelle : un tirage n'influence pas le suivant. Les séries se "
+         "comportent comme du bruit blanc, exactement ce qu'implique l'indépendance."),
+    ]
+    cap_a = "Figure 5a — Autocorrélation de la somme des 6 numéros (bande grise = bruit blanc à 95 %)."
+    cap_b = "Figure 5b — Autocorrélation du nombre de numéros pairs par tirage (même bande)."
+
+    def style(ax):
+        ax.set_axisbelow(True)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.tick_params(labelsize=8)
+
+    def stem_acf(ax, vals):
+        ax.axhspan(-band, band, color="0.88", zorder=0)
+        ax.axhline(0, color="black", linewidth=0.8)
+        ml, sl, _ = ax.stem(lags, vals, basefmt=" ")
+        plt.setp(ml, markersize=3, color="#4a6f8a")
+        plt.setp(sl, color="#4a6f8a", linewidth=0.8)
+        ax.set_xlabel("Décalage (tirages)", fontsize=10)
+        ax.set_ylabel("Autocorrélation", fontsize=10)
+        style(ax)
+
+    GAP_TT, GAP_SEC, LINE, CAP_GAP, chart_h = 0.018, 0.030, 0.014, 0.045, 0.165
+
+    with plt.rc_context({"font.family": "serif"}):
+        fig = plt.figure(figsize=(8.5, 12))
+        fig.text(0.5, 0.985, "5.  Indépendance temporelle", fontsize=16,
+                 fontweight="bold", ha="center", va="top")
+
+        y = 0.955
+        for head, body in sections:
+            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+            y -= GAP_TT
+            w = textwrap.fill(body, 96)
+            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+
+        top_a = y - 0.010
+        ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
+        stem_acf(ax_a, acf_sum)
+        cap_a_y = top_a - chart_h - CAP_GAP
+        fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
+                 fontsize=9, color="#444444", style="italic", va="top")
+
+        top_b = cap_a_y - 0.055
+        ax_b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
+        stem_acf(ax_b, acf_par)
+        cap_b_y = top_b - chart_h - CAP_GAP
+        fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
+                 fontsize=9, color="#444444", style="italic", va="top")
+
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+        plt.close(fig)
+    return save_path
 
 def make_test3_figure(df, config=LOTTO_649, save_path="figures/fig04_test3_mainchaude.png",
                       max_k=4):

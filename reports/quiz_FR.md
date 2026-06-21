@@ -100,3 +100,16 @@ R. Pour chaque k, on a `n_k` occasions (un numéro était sur une série de k) e
 
 **Q. Pourquoi corriger (Bonferroni) ? Et le problème des grands k ?**
 R. On teste plusieurs k → comparaisons multiples → correction `α/(nb de k)`. Pour les **grands** k, `n_k` est **petit** (apparaître k fois d'affilée a une proba ≈ (6/49)^k, minuscule) → IC larges → un `P(sort)` élevé à k=4 est probablement du **bruit**, pas un signal.
+
+---
+
+## Phase 1 — Test 4 (Indépendance · runs · ACF · Ljung-Box)
+
+**Q. H0 en termes temporels : à quoi doit ressembler une série dérivée (somme par tirage) ?**
+R. À du **bruit blanc** : aucune structure dans le temps, aucune mémoire d'un tirage à l'autre.
+
+**Q. Runs test vs ACF/Ljung-Box : que détecte chacun, pourquoi deux outils ?**
+R. Le **test des runs** détecte une non-aléatoire dans la **séquence des signes** (au-dessus/en dessous de la médiane) : trop peu de runs = regroupement, trop = alternance. L'**ACF/Ljung-Box** détecte l'**autocorrélation linéaire** (un tirage corrèle-t-il avec t−1, t−2…), Ljung-Box agrégeant plusieurs décalages en un seul test. Deux angles complémentaires sur « y a-t-il de la mémoire ? ».
+
+**Q. Définition du bruit blanc ? Pourquoi l'indépendance des tirages l'implique-t-elle ?**
+R. Bruit blanc = moyenne constante, variance constante, **autocorrélation nulle** à tout décalage ≠ 0. Si les tirages sont indépendants, la somme d'un tirage est calculée à partir de tirages indépendants → les sommes successives sont indépendantes → aucune autocorrélation → bruit blanc.
