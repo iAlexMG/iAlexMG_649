@@ -74,3 +74,16 @@ R. « Absence de preuve ≠ preuve d'absence ». Sans puissance, un non-rejet es
 
 **Q. (Puissance) Ciblé (binomial) vs global (χ²) : qui détecte un petit biais sur un numéro précis avec moins de données ?**
 R. Le **ciblé**. Le χ² dilue le signal sur 48 ddl (il doit « surveiller » les 49 numéros) ; le ciblé concentre toute la puissance sur le numéro visé. (Mais le ciblé suppose qu'on sait *où* regarder.)
+
+---
+
+## Phase 1 — Test 2 (Gaps vs loi géométrique · sophisme du joueur)
+
+**Q. Quel est le modèle aléatoire ? Que mesure-t-on ?**
+R. Pour un numéro donné, on mesure le **gap** = nombre de tirages entre deux apparitions successives. Sous H0, à chaque tirage le numéro est « présent » (succès, p = 6/49) ou « absent » (échec), **indépendamment** — un processus de Bernoulli. Le gap est le **temps d'attente** entre deux succès.
+
+**Q. Pourquoi la loi géométrique ? Paramètre et espérance ? Lien avec la binomiale ?**
+R. Le temps d'attente (nb d'essais jusqu'au prochain succès) d'un processus de Bernoulli suit une loi **géométrique** de paramètre `p = 6/49`, d'espérance `1/p = 49/6 ≈ 8,17`. C'est **la même pièce** que la binomiale : la binomiale compte les succès sur N essais fixés ; la géométrique compte les essais jusqu'à un succès. Deux facettes du même processus.
+
+**Q. La propriété « sans mémoire » et en quoi elle réfute « il est dû » ?**
+R. `P(T > m+n | T > m) = P(T > n)` : le processus ne « se souvient » pas du temps déjà attendu. Qu'un numéro soit absent depuis 5 ou 30 tirages, sa probabilité de sortir au prochain reste **6/49**. Le passé ne porte **aucune** information prédictive → le sophisme du joueur est faux.
