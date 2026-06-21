@@ -1,0 +1,76 @@
+# Quiz & réponses (FR)
+
+> Recueil des mini-quiz du projet **iAlexMG** et de leurs réponses. Sert de
+> mémo pédagogique et de support pour la narration vidéo. Organisé par étape/phase.
+
+---
+
+## Étape 0 — Mise en place
+
+**Q. Pourquoi `src/` a-t-il besoin d'un `__init__.py` pour que `import src.config` marche ?**
+R. En mode classique, Python ne reconnaît un dossier comme **package importable** que s'il contient un `__init__.py` (même vide). Depuis 3.3 il existe les *namespace packages* sans ce fichier, mais ils créent des cas tordus (surtout avec pytest) → on met des `__init__.py` partout, c'est la convention propre.
+
+**Q. Pourquoi `@dataclass(frozen=True)` pour la config ?**
+R. Rend l'objet **immutable** : personne ne peut modifier `n_balls`/`n_drawn` par accident en cours de pipeline.
+
+**Q. Pourquoi `single_draw_probability` en *propriété calculée* plutôt qu'une valeur en dur ?**
+R. Elle se **recalcule** depuis `self.n_drawn / self.n_balls` → toujours cohérente avec les champs, et **retargetable** (Québec 49 : on change un seul objet). Coder `6/49` en dur rendrait la config mensongère pour un autre jeu.
+
+**Q. `GameConfig(n_balls=10, n_drawn=2)` → `single_draw_probability` ?**
+R. `2/10 = 0,2`.
+
+---
+
+## Phase 0 — Chargement & validation
+
+**Q. Pourquoi « pandas ne modifie pas en place » oblige à réaffecter ?**
+R. La plupart des méthodes (`to_datetime`, `sort_values`, `reset_index`, `numpy.sort`) **renvoient une copie**. Sans `df = ...` (ou `df[col] = ...`), le résultat est jeté. Cause n°1 de bugs débutants.
+
+**Q. `df.columns[1:7]` vs `[1:6]` ?**
+R. La **borne de fin d'un slice est exclue** : `[1:7]` prend les indices 1→6 (les 6 numéros), `[1:6]` en oublie un.
+
+**Q. Pourquoi `reset_index(drop=True)` *après* `sort_values`, et que fait `drop=True` ?**
+R. Trier d'abord, puis renuméroter l'index proprement (sinon le tri remélangerait l'index). `drop=True` **jette** l'ancien index au lieu de le garder comme colonne parasite.
+
+**Q. Comment vérifier que les 6 numéros d'un tirage sont distincts ?**
+R. `df[main_cols].nunique(axis=1)` (nb de valeurs uniques par ligne) comparé à `n_drawn` ; `.all()` pour un verdict global.
+
+**Q. Pourquoi `parse_dates=["date"]` est plus sûr que lire en texte puis convertir ?**
+R. Le **bon type est garanti dès la lecture** → une étape de moins à oublier, tri chronologique correct, pas de texte résiduel.
+
+---
+
+## Phase 1 — Test 1 (Fréquences · binomiale · χ² · puissance)
+
+**Q. H0 et la probabilité qu'un numéro donné sorte à un tirage ?**
+R. `p = 6/49 ≈ 0,1224`. Chaque position de tirage contribue `1/49` (pas `1/48`…) car `P(sort en 2e) = (48/49)(1/48) = 1/49` ; donc `6 × 1/49`. Forme combinatoire : `C(48,5)/C(49,6) = 6/49`.
+
+**Q. Conditions de la loi binomiale, respectées ici ?**
+R. (1) n essais, (2) 2 issues succès/échec, (3) p constant, (4) essais indépendants. Pour **un** numéro suivi sur N tirages : oui → compte ~ `Binomial(N, 6/49)`. (Le « sans remise » ne joue qu'**au sein** d'un tirage, entre numéros différents.)
+
+**Q. Ce que le χ² teste de différent du binomial par numéro ?**
+R. Le χ² est **omnibus** (les 49 comptes d'un coup, 48 ddl) ; le binomial est **ciblé** (un numéro, plus puissant mais il faut savoir où regarder).
+
+**Q. Combien de numéros « hors bande » à 95 % attend-on par pur hasard sur 49 ?**
+R. `49 × 0,05 ≈ 2,5`. (D'où l'importance de la correction de Bonferroni.)
+
+**Q. Compte attendu pour le χ² ?**
+R. `6N/49 = 536` (6 numéros tirés par tirage) — pas `N/49`.
+
+**Q. Y a-t-il une H1 dans ces tests ?**
+R. Oui. H0 = uniforme ; H1 = « pas uniforme » (composite pour le χ²). On ne **prouve** jamais H0 : on la rejette ou on **échoue à la rejeter** + on rapporte la **puissance**.
+
+**Q. La méthode de tirage (boulier vs informatique) change-t-elle l'analyse ?**
+R. Non : l'issue est dans tous les cas un sous-ensemble de 6 numéros uniformément choisi parmi `C(49,6)`. On modélise « 6 sans remise, uniformément ». Un biais de méthode serait une violation de H0 → détectable par les tests.
+
+**Q. p naïve (χ²(48)) vs p Monte-Carlo : laquelle est la plus petite, et pourquoi ?**
+R. La **Monte-Carlo** (honnête). La vraie loi nulle (sans remise) a une moyenne de `n_balls − n_drawn = 43`, pas 48 ; la naïve, en supposant 48, sous-estime à quel point le χ² observé est normal → elle gonfle la p.
+
+**Q. (Puissance) Qu'est-ce que la puissance d'un test ?**
+R. `P(rejeter H0 | H1 vraie)` = `1 − β`. La probabilité de **détecter un vrai effet**.
+
+**Q. (Puissance) Pourquoi est-ce crucial quand on n'a pas rejeté H0 ?**
+R. « Absence de preuve ≠ preuve d'absence ». Sans puissance, un non-rejet est ininformatif. La puissance permet de dire : « j'aurais détecté un biais de taille X avec Y % de chances » → on **exclut** les biais assez gros pour qu'on les ait vus.
+
+**Q. (Puissance) Ciblé (binomial) vs global (χ²) : qui détecte un petit biais sur un numéro précis avec moins de données ?**
+R. Le **ciblé**. Le χ² dilue le signal sur 48 ddl (il doit « surveiller » les 49 numéros) ; le ciblé concentre toute la puissance sur le numéro visé. (Mais le ciblé suppose qu'on sait *où* regarder.)
