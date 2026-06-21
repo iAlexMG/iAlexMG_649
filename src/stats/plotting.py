@@ -6,8 +6,103 @@ from src.acquisition.validate import validate_draws
 from src.stats.frequencies import (number_counts, frequency_test, chi2_uniformity,
                                     chi2_montecarlo, min_detectable_bias_targeted)
 from scipy import stats as _stats
+from src.stats.gaps import compute_gaps, gap_summary, gap_geometric_test, prob_given_age
 
 MAIN_COLS = ["n1", "n2", "n3", "n4", "n5", "n6"]
+
+
+
+def make_test2_figure(df, config=LOTTO_649, save_path="figures/fig03_test2_gaps.png",
+                      k_max=30, age_max=30):
+    """Page 'manuel' du Test 2 : distribution des gaps vs geometrique + P(sort | age)."""
+
+    p0 = config.single_draw_probability
+    gaps = compute_gaps(df, config)
+    summ = gap_summary(df, config)
+    chi2_stat, p_geom, _ = gap_geometric_test(df, config)
+    page = prob_given_age(df, config, max_age=age_max)
+
+    sections = [
+        ("Hypothèse",
+         "Si les tirages sont indépendants, l'écart (gap) entre deux apparitions d'un même "
+         f"numéro suit une loi géométrique de paramètre {config.n_drawn}/{config.n_balls}, "
+         f"d'espérance ≈ {summ['theoretical_mean']:.1f} tirages — un temps d'attente « sans mémoire »."),
+        ("Démarche",
+         f"On rassemble tous les écarts observés ({summ['n_gaps']}) et on les confronte à la loi "
+         "géométrique théorique (Figure 3a, test du χ²). On teste ensuite directement le sophisme "
+         "du joueur en estimant P(un numéro sort | il est absent depuis k tirages), avec des "
+         "intervalles de confiance à 95 % (Figure 3b)."),
+        ("Résultats",
+         f"Le gap moyen observé ({summ['mean_gap']:.2f}) coïncide avec l'attendu "
+         f"({summ['theoretical_mean']:.2f}), et la loi géométrique n'est pas rejetée "
+         f"(p = {p_geom:.2f}). Surtout, P(sort | âge) reste plat autour de {p0:.3f} : quel que "
+         "soit l'âge, l'intervalle de confiance contient cette valeur."),
+        ("Conclusion",
+         "Un numéro « en retard » n'a pas davantage de chances de sortir. Le sophisme du joueur "
+         "est empiriquement faux : l'attente passée ne porte aucune information sur le prochain tirage."),
+    ]
+    cap_a = "Figure 3a — Distribution des écarts entre apparitions (barres) vs loi géométrique théorique (points)."
+    cap_b = (f"Figure 3b — P(un numéro sort | absent depuis k tirages), avec IC 95 %. "
+             f"La ligne marque {config.n_drawn}/{config.n_balls} ≈ {p0:.3f}.")
+
+    def style(ax):
+        ax.set_axisbelow(True)
+        ax.grid(axis="y", color="0.9", linewidth=0.5)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.tick_params(labelsize=8)
+
+    GAP_TT, GAP_SEC, LINE, CAP_GAP, chart_h = 0.018, 0.030, 0.014, 0.045, 0.165
+
+    with plt.rc_context({"font.family": "serif"}):
+        fig = plt.figure(figsize=(8.5, 12))
+        fig.text(0.5, 0.985, "3.  Écarts entre apparitions (sophisme du joueur)",
+                 fontsize=15, fontweight="bold", ha="center", va="top")
+
+        y = 0.955
+        for head, body in sections:
+            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+            y -= GAP_TT
+            w = textwrap.fill(body, 96)
+            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+
+        # --- Figure 3a : distribution des gaps vs geometrique ---
+        ks = np.arange(1, k_max + 1)
+        obs_prop = np.bincount(gaps, minlength=k_max + 1)[1:k_max + 1] / len(gaps)
+        geo = (1 - p0) ** (ks - 1) * p0
+        top_a = y - 0.010
+        ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
+        ax_a.bar(ks, obs_prop, color="#4a6f8a", edgecolor="white", linewidth=0.3, label="Observé")
+        ax_a.plot(ks, geo, "o-", color="crimson", markersize=3, linewidth=1, label="Géométrique")
+        ax_a.set_xlabel("Écart (nb de tirages)", fontsize=10)
+        ax_a.set_ylabel("Proportion", fontsize=10)
+        ax_a.legend(loc="upper right", fontsize=8, framealpha=0.95)
+        style(ax_a)
+        cap_a_y = top_a - chart_h - CAP_GAP
+        fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
+                 fontsize=9, color="#444444", style="italic", va="top")
+
+        # --- Figure 3b : P(sort | age) ---
+        top_b = cap_a_y - 0.055
+        ax_b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
+        yerr = [page["p_sort"] - page["ci_low"], page["ci_high"] - page["p_sort"]]
+        ax_b.errorbar(page["age"], page["p_sort"], yerr=yerr, fmt="o", color="#4a6f8a",
+                      markersize=3, capsize=2, linewidth=0.8, label="P(sort | âge) ± IC 95 %")
+        ax_b.axhline(p0, color="crimson", linestyle="--", linewidth=1.2,
+                     label=f"{config.n_drawn}/{config.n_balls} ≈ {p0:.3f}")
+        ax_b.set_ylim(0, 0.22)
+        ax_b.set_xlabel("Âge (tirages depuis la dernière apparition)", fontsize=10)
+        ax_b.set_ylabel("P(sort)", fontsize=10)
+        ax_b.legend(loc="upper right", fontsize=8, framealpha=0.95)
+        style(ax_b)
+        cap_b_y = top_b - chart_h - CAP_GAP
+        fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
+                 fontsize=9, color="#444444", style="italic", va="top")
+
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+        plt.close(fig)
+    return save_path
 
 
 def make_test1_figure(df, config=LOTTO_649, save_path="figures/fig02_test1_frequences.png"):
