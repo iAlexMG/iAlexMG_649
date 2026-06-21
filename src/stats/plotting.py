@@ -3,8 +3,94 @@ import numpy as np
 import matplotlib.pyplot as plt
 from src.config import LOTTO_649
 from src.acquisition.validate import validate_draws
+from src.stats.frequencies import (number_counts, frequency_test, chi2_uniformity,
+                                    chi2_montecarlo, min_detectable_bias_targeted)
+from scipy import stats as _stats
 
 MAIN_COLS = ["n1", "n2", "n3", "n4", "n5", "n6"]
+
+
+def make_test1_figure(df, config=LOTTO_649, save_path="figures/fig02_test1_frequences.png"):
+    """Page 'manuel' du Test 1 : frequences par numero + bande 95 % + chi2/puissance."""
+
+    N = len(df)
+    p0 = config.single_draw_probability
+    E = N * p0
+    counts = number_counts(df, config)
+    r = frequency_test(df, config)
+    low = _stats.binom.ppf(0.025, N, p0)
+    high = _stats.binom.ppf(0.975, N, p0)
+    chi2_stat, _ = chi2_uniformity(df, config)
+    p_mc = chi2_montecarlo(df, config)
+    n_out = int(r["outside_band"].sum())
+    n_bonf = int(r["signif_bonferroni"].sum())
+    mdb = 100 * min_detectable_bias_targeted(df, config)
+
+    sections = [
+        ("Hypothèse",
+         "Si les tirages sont purement aléatoires, chaque numéro apparaît avec une probabilité "
+         f"de {config.n_drawn}/{config.n_balls} à chaque tirage. Son nombre d'apparitions sur "
+         f"{N} tirages suit alors une loi Binomiale(N, {config.n_drawn}/{config.n_balls}), "
+         f"d'espérance E ≈ {E:.0f}."),
+        ("Démarche",
+         "On teste chaque numéro par un test binomial exact, avec une bande de confiance à 95 % "
+         "(zone grisée). On évalue ensuite l'ensemble des 49 par un χ² d'uniformité, dont la "
+         "p-value est obtenue par Monte-Carlo afin d'intégrer le tirage sans remise. On mesure "
+         "enfin la puissance : le biais minimal qu'on saurait détecter."),
+        ("Résultats",
+         f"{n_out} numéros sortent de la bande à 95 % (≈ 2-3 attendus par pur hasard sur 49), et "
+         f"{('aucun' if n_bonf == 0 else str(n_bonf))} n'est significatif après correction de "
+         f"Bonferroni. Le χ² vaut {chi2_stat:.0f} (p Monte-Carlo = {p_mc:.2f}), soit exactement "
+         f"le niveau attendu d'un processus uniforme. Le test ciblé détecterait un biais ≥ "
+         f"{mdb:.0f} % sur un numéro."),
+        ("Conclusion",
+         "Aucun numéro n'est « chaud » ni « froid » : les fréquences sont indiscernables du "
+         f"hasard. On échoue à rejeter l'uniformité, tout en pouvant exclure les biais grossiers "
+         f"(≥ {mdb:.0f} %). Le « numéro chanceux » est une illusion statistique."),
+    ]
+    cap = (f"Figure 2 — Apparitions de chaque numéro ({config.n_balls} numéros) avec bande de "
+           "confiance à 95 % (loi binomiale). En rouge, les numéros hors bande (compatibles "
+           "avec le hasard).")
+
+    colors = ["crimson" if out else "#4a6f8a" for out in r["outside_band"]]
+
+    GAP_TT, GAP_SEC, LINE = 0.018, 0.030, 0.014
+
+    with plt.rc_context({"font.family": "serif"}):
+        fig = plt.figure(figsize=(8.5, 11))
+        fig.text(0.5, 0.975, "2.  Fréquences des numéros",
+                 fontsize=16, fontweight="bold", ha="center", va="top")
+
+        y = 0.945
+        for head, body in sections:
+            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+            y -= GAP_TT
+            w = textwrap.fill(body, 96)
+            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+
+        top = y - 0.01
+        ax = fig.add_axes([0.10, 0.17, 0.82, top - 0.17])
+        ax.axhspan(low, high, color="0.85", zorder=0, label="Bande 95 %")          # bande
+        ax.bar(counts.index, counts.values, color=colors, edgecolor="white", linewidth=0.3)
+        ax.axhline(E, color="black", linestyle="--", linewidth=1, label=f"E ≈ {E:.0f}")
+        ax.set_xticks([1, 10, 20, 30, 40, config.n_balls])
+        ax.set_xlabel("Numéro", fontsize=10)
+        ax.set_ylabel("Apparitions", fontsize=10)
+        ax.legend(loc="lower right", fontsize=8, framealpha=0.95)
+        ax.set_axisbelow(True)
+        ax.grid(axis="y", color="0.9", linewidth=0.5)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.margins(x=0.01)
+
+        fig.text(0.10, 0.17 - 0.06, textwrap.fill(cap, 100),
+                 fontsize=9, color="#444444", style="italic", va="top")
+
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+        plt.close(fig)
+    return save_path
+
 
 
 def make_validation_figure(df, kaggle_year_counts=None, config=LOTTO_649,
@@ -112,70 +198,3 @@ def make_validation_figure(df, kaggle_year_counts=None, config=LOTTO_649,
         plt.close(fig)
     return save_path
 
-
-
-
-
-def make_slide_draws_per_year(df, save_path="figures/slide_draws_per_year_HD.png",
-                              biweekly_norm=104):
-    """Genere une DIAPO (titre + graphique + texte) sur la completude des donnees."""
-
-    counts = df.groupby(df["date"].dt.year).size()
-    n_total = len(df)
-    y_min, y_max = df["date"].dt.year.min(), df["date"].dt.year.max()
-
-    # Figure au format 16:9 (diapo)
-    fig = plt.figure(figsize=(13.33, 7.5))
-
-    # --- Titre + sous-titre (coordonnees figure 0..1) ---
-    fig.text(0.06, 0.99, "Lotto 6/49 — Couverture des données",
-             fontsize=20, fontweight="bold", va="top")
-    fig.text(0.06, 0.93, f"Source officielle Loto-Québec · {n_total} tirages · {y_min}–{y_max}",
-             fontsize=12, color="gray", va="top")
-
-    # --- Le graphique, dans un cadre qui laisse de la place en bas pour le texte ---
-    ax = fig.add_axes([0.07, 0.34, 0.88, 0.50])   # [gauche, bas, largeur, hauteur]
-    ax.bar(counts.index, counts.values, color="steelblue")
-    ax.axhline(biweekly_norm, color="crimson", linestyle="--", linewidth=1,
-               label=f"Cadence bi-hebdo (~{biweekly_norm}/an)")
-    ax.set_xlabel("Année")
-    ax.set_ylabel("Nombre de tirages")
-    ax.legend(loc="lower right", fontsize=8, framealpha=0.9)
-    ax.margins(x=0.01)
-
-    # --- Texte explicatif (les takeaways de la diapo) ---
-    bullets = (
-        f"• Données officielles complètes : {n_total} tirages, {y_min}–{y_max}, aucun trou détecté.\n"
-        "• Transition hebdomadaire → bi-hebdomadaire en 1986 (~104 tirages/an depuis).\n"
-        "• Complétude confirmée → analyses temporelles valables sur toute la période.\n"
-        "• Cross-validation vs Kaggle : 99,75 % de concordance (9 erreurs Kaggle écartées)."
-    )
-    fig.text(0.06, 0.22, bullets, fontsize=12, va="top", linespacing=1.6)
-
-    fig.savefig(save_path, dpi=150, bbox_inches="tight")
-    plt.close(fig)
-    return save_path
-
-
-
-def plot_draws_per_year(df, save_path="figures/draws_per_year_HD.png", biweekly_norm=104):
-    """Bar chart of draws per year — confirme la completude des donnees (aucun trou)."""
-
-    counts = df.groupby(df["date"].dt.year).size()
-
-    fig, ax = plt.subplots(figsize=(12, 5))
-    ax.bar(counts.index, counts.values, color="steelblue")
-
-    # ligne de repere : la cadence bi-hebdomadaire (~104/an)
-    ax.axhline(biweekly_norm, color="crimson", linestyle="--", linewidth=1,
-               label=f"Cadence bi-hebdo (~{biweekly_norm}/an)")
-
-    ax.set_title("Lotto 6/49 — tirages par annee (source officielle Loto-Quebec)")
-    ax.set_xlabel("Annee")
-    ax.set_ylabel("Nombre de tirages")
-    ax.legend(loc="upper left", fontsize=9, framealpha=0.9)
-    ax.margins(x=0.01)
-
-    fig.savefig(save_path, dpi=150, bbox_inches="tight")
-    plt.close(fig)
-    return save_path
