@@ -93,9 +93,9 @@
 - [x] **Baselines** : constant 6/49, fréquences apprises, régression logistique
 - [x] **Métriques** : log-loss, Brier, hit@6, **plancher** = entropie de Bernoulli(6/49) ≈ 0,372
 - [x] **Split temporel** (jamais de shuffle), seeds fixés, **test apparié** entre modèles
-- [ ] **MLP** (PyTorch `nn`) + **importance par permutation**
-- [ ] **LSTM** sur séquences multi-hot ; **mirage in-sample** vs effondrement **out-of-sample**
-- [ ] Sur-apprentissage / généralisation
+- [x] **MLP** (PyTorch `nn`, BCEWithLogits) + **importance par permutation**
+- [x] **LSTM** (`nn.LSTM`, séquences multi-hot fenêtre L) ; **mirage in-sample** vs effondrement **out-of-sample** (courbes d'apprentissage par epoch)
+- [x] Sur-apprentissage / généralisation (train sous le plancher, OOS au-dessus, écart qui se creuse)
 - [ ] **Bayésien** Beta-Bernoulli : posteriors par numéro + indépendance (IC crédible)
 - [ ] Synthèse : échelle de modèles vs plancher OOS
 

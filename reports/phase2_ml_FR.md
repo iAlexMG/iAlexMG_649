@@ -82,10 +82,46 @@ détectable sur des centaines de tirages mais pratiquement nul, et nuisible.
 
 ---
 
+## 2.3 — LSTM : mémorisation vs généralisation (la punchline)
+
+Sommet de l'échelle de modèles. On change la **représentation** : le LSTM (PyTorch,
+`nn.LSTM`, 64 unités) avale la **séquence multi-hot** des `L = 10` derniers tirages
+(49 dimensions par pas) et prédit le multi-hot du tirage suivant (49 sigmoïdes, BCE par
+numéro). Soudain le modèle a des milliers de paramètres et une mémoire récurrente :
+assez de capacité pour mémoriser.
+
+**Le mirage, enfin visible.** On journalise la log-loss train ET out-of-sample à chaque
+epoch (Figure 9a) :
+
+| epoch | train | test |
+|---|---|---|
+| 1 | 0,3721 | 0,3727 |
+| 11 | 0,3714 | 0,3722 |
+| 31 | 0,3689 | 0,3732 |
+| 50 | **0,3659** | **0,3754** |
+
+La courbe d'entraînement **plonge sous le plancher** (0,3659 ≪ 0,3718) — le réseau
+mémorise les coïncidences du passé. La courbe hors-échantillon **remonte au-dessus**
+(0,3754) et continue de grimper : **effondrement**. L'écart train↔test se creuse epoch
+après epoch — la signature visuelle du sur-apprentissage sur du bruit. Le **test apparié
+confirme : LSTM significativement pire que la constante 6/49 (p < 0,0001)**.
+
+**Honnêteté sur hit@6.** La métrique hit@6 OOS finit à 0,747, *au-dessus* du hasard
+0,735 — mais elle **oscille sauvagement** (0,67 à 0,77, Figure 9b) sur seulement 522
+tirages test : c'est du **bruit d'échantillon**, pas un avantage. La log-loss et le test
+apparié, robustes, tranchent sans ambiguïté : le LSTM est pire en dehors.
+
+**Punchline.** Le modèle le plus sophistiqué échoue le plus franchement. Plus on le
+laisse apprendre, plus il s'illusionne sur le passé sans jamais gagner un pouce sur
+l'avenir. *Si même un LSTM n'extrait rien, c'est qu'il n'y a rien à extraire.*
+
+*Artefacts : `figures/fig09_phase2_lstm.png` ; code `src/features/sequences.py`,
+`src/models/lstm.py`, `src/models/plotting.py`.*
+
+---
+
 ## À venir
 
-- **2.3** LSTM sur séquences multi-hot → la punchline : mirage in-sample, effondrement
-  out-of-sample à 6/49.
 - **2.4** Bayésien Beta-Bernoulli : posteriors par numéro + indépendance (IC crédibles).
 - **2.5** Synthèse : l'échelle de modèles (constante → fréquences → logistique → MLP →
   LSTM) converge toute vers le même plancher OOS.

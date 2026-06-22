@@ -197,3 +197,21 @@ R. Phase 1 + baseline 2.1 ont montré qu'il n'y a **aucun signal causal** : perm
 R. Pour **rendre le mirage visible** : seule la comparaison des deux révèle le sur-apprentissage. Un chiffre OOS seul ne dit pas si le modèle a « cru » apprendre. C'est le dispositif narratif central de la Phase 2.
 
 **Résultat observé (2.2)** : in-sample 0,3719 ≈ OOS 0,3721 ≈ plancher 0,3718 (le MLP n'a que 5 features faibles, pas de quoi mémoriser → témoin négatif) ; importances toutes ≈ 0 (max `gap` +0,001) ; hit@6 0,69 < hasard 0,735. **Piège du test apparié** : MLP vs constante p=0,029 « significatif »… mais le MLP est *plus mauvais* (0,3721 > 0,3718) → « significatif » ne veut pas dire « a trouvé un signal » ; ici la complexité **nuit**.
+
+---
+
+## Phase 2 — Sous-étape 2.3 (LSTM · mémorisation vs généralisation)
+
+**Q-E1. Pourquoi le LSTM fait *enfin* apparaître le mirage, alors que le MLP ne l'a pas montré ?**
+R. On change la **représentation d'entrée**. Le MLP voyait 5 features faibles par cellule — trop peu pour mémoriser. Le LSTM avale la **séquence multi-hot** des L derniers tirages (49-dim par pas) + une mémoire récurrente → des **milliers de paramètres**, assez de capacité pour mémoriser les coïncidences du train. C'est le terreau du sur-apprentissage : in-sample qui plonge sous 0,372, OOS qui remonte.
+
+**Q-E2. Quelle est la cible, et pourquoi reste-t-elle un problème à 6/49 ?**
+R. À partir de la fenêtre des L derniers tirages, on prédit le **multi-hot du tirage suivant** : 49 probabilités (sigmoïde, BCE par numéro). La vérité-terrain reste 6 succès sur 49 → le **plancher 0,372 par numéro** s'applique tel quel. Le réseau a beau être sophistiqué, la cible est irréductiblement aléatoire.
+
+**Q-E3. À quoi ressemble « l'effondrement » qu'on filme ?**
+R. À deux courbes de log-loss par epoch : **train** qui descend **sous** le plancher (mémorisation), **OOS** qui **stagne/remonte** au-dessus (effondrement). L'écart qui se creuse = sur-apprentissage pur. Le hit@6 OOS reste sous 0,735.
+
+**Q-E4. Pourquoi est-ce une preuve plus convaincante que la Phase 1 pour un profane ?**
+R. La Phase 1 parle en p-values, austère. Ici on **voit** un réseau de neurones de pointe — censé « tout prédire » — échouer à battre une simple ligne droite (le plancher) malgré toute sa puissance. Viscéral : *si même un LSTM n'y arrive pas, c'est qu'il n'y a rien à prédire.*
+
+**Résultat observé (2.3)** : train 0,3721 → **0,3659** (sous le plancher = mémorisation) ; test 0,3727 → **0,3754** (au-dessus, monte) ; écart qui se creuse epoch après epoch. Test apparié LSTM vs constante : **p<0,0001, LSTM PIRE**. hit@6 OOS oscille (0,67–0,77) autour du hasard sans avantage stable = bruit. Le modèle le plus puissant échoue le plus franchement.

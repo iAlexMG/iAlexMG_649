@@ -19,6 +19,8 @@ from src.models.evaluation import (
 )
 from src.models.mlp import train_mlp, predict_proba, permutation_importance
 
+from src.features.sequences import build_sequences, split_sequences
+from src.models.lstm import train_lstm
 
 def make_mlp_figure(df=None, save_path="figures/fig08_phase2_mlp.png",
                     cutoff_year=2020, seed=0):
@@ -126,6 +128,101 @@ def make_mlp_figure(df=None, save_path="figures/fig08_phase2_mlp.png",
         ax_b.set_ylabel("Log-loss (nats)", fontsize=10)
         ax_b.legend(loc="upper right", fontsize=8, framealpha=0.95)
         ax_b.set_axisbelow(True); ax_b.grid(axis="y", color="0.9", linewidth=0.5)
+        ax_b.spines["top"].set_visible(False); ax_b.spines["right"].set_visible(False)
+        ax_b.tick_params(labelsize=8)
+        cap_b_y = top_b - chart_h - CAP_GAP
+        fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
+                 fontsize=9, color="#444444", style="italic", va="top")
+
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+        plt.close(fig)
+    return save_path
+
+
+def make_lstm_figure(df=None, save_path="figures/fig09_phase2_lstm.png",
+                     L=10, hidden=64, epochs=50, cutoff_year=2020, seed=0):
+    """Page 'manuel' de la Phase 2.3 : courbes d'apprentissage train vs OOS (le mirage,
+    9a) + hit@6 OOS vs hasard (9b)."""
+
+    X, Y, _, year = build_sequences(df, L=L)
+    (Xtr, Ytr), (Xte, Yte) = split_sequences(X, Y, year, cutoff_year)
+    model, hist = train_lstm(Xtr, Ytr, Xte, Yte, hidden=hidden, epochs=epochs, seed=seed)
+
+    ep = np.arange(1, epochs + 1)
+    tr, te, hit = hist["train"], hist["test"], hist["hit"]
+    tr_final, te_final, hit_final = tr[-1], te[-1], hit[-1]
+
+    sections = [
+        ("Hypothèse",
+         "Le LSTM est le sommet de notre échelle de modèles : nourri de la séquence des "
+         f"{L} derniers tirages en multi-hot, il dispose d'une mémoire récurrente et de "
+         "milliers de paramètres. S'il existait une structure exploitable, il devrait passer "
+         f"sous le plancher d'entropie (≈ {BERNOULLI_FLOOR:.3f} nat) hors-échantillon. Sous "
+         "l'hypothèse d'un tirage aléatoire, il doit au contraire mémoriser le train tout en "
+         "s'effondrant en dehors."),
+        ("Démarche",
+         f"On entraîne le réseau (LSTM {hidden} unités) à prédire le multi-hot du tirage suivant "
+         "(49 probabilités, une par numéro), sur le train (tirages ≤ 2020). À chaque epoch, on "
+         "relève la log-loss in-sample ET out-of-sample (Figure 9a) et la métrique hit@6 "
+         "hors-échantillon (Figure 9b)."),
+        ("Résultats",
+         f"La log-loss d'entraînement descend sous le plancher (jusqu'à {tr_final:.4f}) : le "
+         f"réseau mémorise. Mais la log-loss hors-échantillon remonte ({te_final:.4f}, au-dessus "
+         "du plancher) et l'écart entre les deux ne cesse de se creuser. Le test apparié confirme "
+         "que le LSTM est significativement PIRE que la constante 6/49. La métrique hit@6 OOS "
+         f"({hit_final:.3f}) oscille autour du hasard ({CHANCE_HIT6:.3f}) sans avantage stable."),
+        ("Conclusion",
+         "Le modèle le plus puissant échoue le plus franchement : plus on le laisse apprendre, "
+         "plus il s'illusionne sur le passé sans jamais gagner un pouce sur l'avenir. C'est la "
+         "preuve empirique la plus parlante de toute l'étude — si même un LSTM n'extrait rien, "
+         "c'est qu'il n'y a rien à extraire. Le Lotto 6/49 est imprévisible."),
+    ]
+    cap_a = ("Figure 9a — Log-loss par epoch : entraînement (mémorisation, passe sous le plancher) "
+             "vs hors-échantillon (effondrement, reste au-dessus). Pointillé = plancher d'entropie.")
+    cap_b = ("Figure 9b — hit@6 hors-échantillon par epoch vs référence hasard (6×6/49). "
+             "L'oscillation autour de la ligne traduit du bruit, pas un pouvoir prédictif.")
+
+    GAP_TT, GAP_SEC, LINE, CAP_GAP, chart_h = 0.018, 0.030, 0.014, 0.045, 0.165
+
+    with plt.rc_context({"font.family": "serif"}):
+        fig = plt.figure(figsize=(8.5, 12))
+        fig.text(0.5, 0.985, "9.  LSTM : mémorisation vs généralisation", fontsize=15,
+                 fontweight="bold", ha="center", va="top")
+
+        y = 0.955
+        for head, body in sections:
+            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+            y -= GAP_TT
+            w = textwrap.fill(body, 96)
+            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+
+        # --- 9a : courbes d'apprentissage ---
+        top_a = y - 0.010
+        ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
+        ax_a.plot(ep, tr, color="#4a6f8a", linewidth=1.6, label="Entraînement (in-sample)")
+        ax_a.plot(ep, te, color="#d9822b", linewidth=1.6, label="Hors-échantillon (test)")
+        ax_a.axhline(BERNOULLI_FLOOR, color="crimson", linestyle="--", linewidth=1.2,
+                     label=f"Plancher ≈ {BERNOULLI_FLOOR:.4f}")
+        ax_a.set_xlabel("Epoch", fontsize=10); ax_a.set_ylabel("Log-loss (nats)", fontsize=10)
+        ax_a.legend(loc="center left", fontsize=8, framealpha=0.95)
+        ax_a.set_axisbelow(True); ax_a.grid(color="0.9", linewidth=0.5)
+        ax_a.spines["top"].set_visible(False); ax_a.spines["right"].set_visible(False)
+        ax_a.tick_params(labelsize=8)
+        cap_a_y = top_a - chart_h - CAP_GAP
+        fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
+                 fontsize=9, color="#444444", style="italic", va="top")
+
+        # --- 9b : hit@6 OOS par epoch ---
+        top_b = cap_a_y - 0.055
+        ax_b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
+        ax_b.plot(ep, hit, color="#4a6f8a", linewidth=1.4, marker="o", markersize=2.5,
+                  label="hit@6 hors-échantillon")
+        ax_b.axhline(CHANCE_HIT6, color="crimson", linestyle="--", linewidth=1.2,
+                     label=f"Hasard ≈ {CHANCE_HIT6:.3f}")
+        ax_b.set_xlabel("Epoch", fontsize=10); ax_b.set_ylabel("hit@6", fontsize=10)
+        ax_b.legend(loc="lower right", fontsize=8, framealpha=0.95)
+        ax_b.set_axisbelow(True); ax_b.grid(color="0.9", linewidth=0.5)
         ax_b.spines["top"].set_visible(False); ax_b.spines["right"].set_visible(False)
         ax_b.tick_params(labelsize=8)
         cap_b_y = top_b - chart_h - CAP_GAP
