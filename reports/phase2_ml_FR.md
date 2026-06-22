@@ -152,7 +152,48 @@ indépendants, une même conclusion.
 
 ---
 
+## 2.5 — Cascade binaire (n-grammes) : le sophisme du joueur formalisé
+
+Modèle proposé par Alex, construit honnêtement en **deux volets**. On représente
+l'historique de chaque numéro en bits (0 absent, 1 tiré) et on analyse les motifs de
+longueur croissante (1, 2, 3… n bits). Pour chaque motif, on compare sa probabilité
+**théorique** (sous i.i.d., `p^a·(1−p)^b`) à sa probabilité **réalisée**.
+
+**Volet A — diagnostic (test sériel).** Les fréquences de blocs observées vs attendues,
+avec p-value par **permutation** (le remélange du temps gère le chevauchement des
+fenêtres, là où un χ² naïf sur-déclarerait) :
+
+| n bits | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|
+| permutation p | 0,83 | 0,80 | 0,72 | 0,36 |
+
+Tous ≫ 0,05 : **aucune structure de bloc**. Les motifs collent au théorique (Figure 11a).
+Belle généralisation de T1 (1 bit = fréquence) jusqu'au test sériel multi-bits.
+
+**Volet B — le piège, exécuté.** On encode la règle « un motif en déficit est dû » en
+**réversion à la moyenne**, `p(suivant=1) = 2·(6/49) − taux réalisé`, calculée
+causalement (historique < t), et on la passe dans le harnais OOS :
+
+| n bits | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| log-loss OOS | **0,3718** | 0,3719 | 0,3723 | 0,3730 | **0,3762** |
+
+À n=1 la règle dégénère en fréquence (≈ 6/49) et touche le plancher ; puis la log-loss
+**monte de façon monotone** (Figure 11b) : **plus on applique la logique du déficit, plus
+on se trompe**. Le test apparié classe la cascade « pire » que le plancher.
+
+**Le point dur.** La convergence n'est pas une force de rappel : la loi des grands nombres
+**dilue la proportion** (le dénominateur grossit), elle ne **rembourse pas les compteurs**.
+Un déficit n'est jamais « dû ». C'est le sophisme du joueur, formalisé puis **réfuté sur
+les données** — un test d'aléa rigoureux et la démolition d'une stratégie de pari, dans un
+seul modèle.
+
+*Artefacts : `figures/fig11_phase2_cascade.png` ; code `src/models/cascade.py`,
+`src/models/plotting.py`.*
+
+---
+
 ## À venir
 
-- **2.5** Synthèse : l'échelle de modèles (constante → fréquences → logistique → MLP →
-  LSTM) converge toute vers le même plancher OOS.
+- **2.6** Synthèse : l'échelle de modèles (constante → fréquences → logistique → MLP →
+  LSTM → cascade) converge toute vers le même plancher OOS.

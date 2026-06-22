@@ -52,6 +52,8 @@
 - [x] On ne **prouve** jamais H0 ; « absence de preuve ≠ preuve d'absence »
 - [x] **Comparaisons multiples** & correction de **Bonferroni**
 - [x] **Monte-Carlo** : construire une loi nulle empirique quand la théorie ne suffit pas
+- [x] **Test de permutation** : loi nulle par remélange du temps (préserve la marge, détruit la structure temporelle) ; gère le chevauchement des fenêtres n-grammes là où un χ² naïf sur-déclare
+- [x] **Convergence ≠ force de rappel** : la loi des grands nombres dilue la *proportion* (le dénominateur grossit), elle ne « rembourse » pas les *compteurs* → un motif/numéro en déficit n'est jamais « dû » (cœur du sophisme du joueur)
 - [x] Intervalle de **confiance** vs intervalle **crédible** (bayésien) — affirmation directe sur θ « vu les données »
 
 ---
@@ -63,6 +65,7 @@
 - [x] **Géométrique** — écart entre deux apparitions (temps d'attente) ; propriété **sans mémoire**
 - [x] **Hypergéométrique** — tirage sans remise (pairs/impairs, bas/haut)
 - [x] **Distribution exacte de la somme** — comptage combinatoire des C(49,6) (DP sac à dos)
+- [x] **Fréquences de blocs / n-grammes (test sériel)** — proba d'un motif de n bits sous i.i.d. = `p^a·(1−p)^b` ; généralise la binomiale (1 bit = fréquence) vers les longueurs croissantes
 - [x] **Normale / z-test** — test ciblé sur une moyenne (penchant monotone)
 - [x] **Beta-Bernoulli** — conjugué bayésien de la binomiale ; posterior analytique `Beta(α+k, β+N−k)`
 
@@ -81,8 +84,9 @@
 
 ### Concepts cognitifs démontés
 - [x] Cadre général : distinguer l'historique d'un hasard uniforme & indépendant
-- [x] **Sophisme du joueur** (« il est dû »)
+- [x] **Sophisme du joueur** (« il est dû ») — formalisé en cascade n-grammes (2.5) puis **réfuté empiriquement** : la règle « déficit ⇒ dû » dégrade la log-loss OOS
 - [x] **Main chaude** (« il est en forme »)
+- [x] **Mirage du sur-apprentissage** : un modèle puissant *semble* apprendre (in-sample sous le plancher) sans rien prédire dehors (OOS au plancher/au-dessus)
 
 ---
 
@@ -97,6 +101,7 @@
 - [x] **LSTM** (`nn.LSTM`, séquences multi-hot fenêtre L) ; **mirage in-sample** vs effondrement **out-of-sample** (courbes d'apprentissage par epoch)
 - [x] Sur-apprentissage / généralisation (train sous le plancher, OOS au-dessus, écart qui se creuse)
 - [x] **Bayésien** Beta-Bernoulli : posteriors par numéro + indépendance (IC crédible) ; corrélation hors-diag = mécanique pure (−1/48)
+- [x] **Cascade binaire (n-grammes)** : diagnostic (blocs de n bits obs vs attendu, p par permutation) + prédicteur « déficit ⇒ dû » encodé en réversion `2·p0 − taux réalisé` (causal) → log-loss OOS qui **monte** avec n = sophisme du joueur réfuté empiriquement
 - [ ] Synthèse : échelle de modèles vs plancher OOS
 
 ### Pourquoi ces métriques ? (justification des choix — 2.1)

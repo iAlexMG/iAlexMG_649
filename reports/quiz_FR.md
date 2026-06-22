@@ -233,3 +233,21 @@ R. L'IC **crédible** dit ce que le profane croit qu'un IC dit : « 95 % de prob
 R. Si les 49 IC crédibles à 95 % **contiennent 6/49**, aucun numéro n'est crédiblement chaud/froid. Sur 49, ~2-3 IC ratant 6/49 par hasard restent attendus. On **quantifie l'ordinaire** au lieu de seulement « ne pas rejeter ».
 
 **Résultat observé (2.4)** : moyennes posterieures resserrées (0,1112–0,1350) autour de 6/49 ; **4 IC ratent 6/49** (attendu ~2), dont 3 au-dessus (n° 31,34,45) — encore le penchant gros numéros. Indépendance : corrélation moyenne hors-diag **−0,02083 = exactement −1/48** (mécanique pure), aucune dépendance au-delà. Le bayésien confirme l'aléa par un chemin indépendant du fréquentiste.
+
+---
+
+## Phase 2 — Sous-étape 2.5 (Cascade binaire / n-grammes)
+
+**Q-G1. La cascade n-grammes, c'est quoi au juste — un réseau de neurones ?**
+R. Non : c'est une **analyse de n-grammes** (fréquence des blocs de n bits de la séquence binaire de chaque numéro), pas un réseau entraîné. C'est la famille des tests **block frequency / sériel** (suite NIST de validation d'aléa). 1 bit = fréquence pure = Test 1 ; le test prend son sens dès 2 bits (structure temporelle).
+
+**Q-G2. Pourquoi la règle « un motif en déficit est dû » est-elle fausse ?**
+R. C'est le **sophisme du joueur** habillé. Sous indépendance, `P(bit suivant=1)=6/49` quel que soit le contexte. La convergence des proportions vient de ce que le **dénominateur grossit** (loi des grands nombres), pas d'un rattrapage des compteurs : un déficit n'est **jamais remboursé**.
+
+**Q-G3. Pourquoi une p-value par permutation plutôt qu'un χ² pour le diagnostic ?**
+R. Les fenêtres n-grammes **se chevauchent** → leurs compteurs sont corrélés ; un χ² naïf (compteurs supposés indépendants) **sur-déclare** des écarts. Le **remélange du temps** de chaque numéro construit une loi nulle valide (préserve la fréquence marginale, détruit la structure temporelle).
+
+**Q-G4. Comment encode-t-on la règle « déficit ⇒ dû » pour la tester ?**
+R. En **réversion à la moyenne** : `p(suivant=1) = clip(2·p0 − taux réalisé)`, où le taux réalisé = fréquence empirique de complétion du contexte (n−1 bits), comptée **causalement** (historique < t). Déficit → on prédit plus, surplus → moins. Passée dans le harnais OOS, elle ne doit pas battre le plancher.
+
+**Résultat observé (2.5)** : diagnostic — permutation p = 0,83/0,80/0,72/0,36 (n=2→5), aucune structure de bloc, motifs collés au théorique. Prédicteur — log-loss OOS = **plancher à n=1 (0,3718) puis MONTE monotone jusqu'à 0,3762** (n=5) : plus on applique la règle du déficit, plus on se trompe. Test apparié : cascade pire que le plancher. **Le sophisme du joueur, mesuré et réfuté.**

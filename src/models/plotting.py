@@ -1,9 +1,3 @@
-"""Figures 'manuel scientifique' de la Phase 2 (modeles ML/DL).
-
-Figure 8 — MLP & importance par permutation : le reseau rejoint le plancher
-in-sample comme out-of-sample, et aucune feature ne porte de signal.
-"""
-
 import os
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")   # garde OpenMP AVANT torch
 
@@ -25,6 +19,8 @@ from src.models.lstm import train_lstm
 from src.models.bayesian import posterior_params
 from src.config import LOTTO_649
 
+from src.models.cascade import cascade_predict, ngram_diagnostic, _ngram_X2
+from src.features.build import draws_to_multihot
 
 
 
@@ -314,6 +310,112 @@ def make_bayesian_figure(df=None, save_path="figures/fig10_phase2_bayesien.png",
         ax.spines["top"].set_visible(False); ax.spines["right"].set_visible(False)
 
         fig.text(0.12, 0.17 - 0.065, textwrap.fill(cap, 100),
+                 fontsize=9, color="#444444", style="italic", va="top")
+
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+        plt.close(fig)
+    return save_path
+
+def make_cascade_figure(df=None, save_path="figures/fig11_phase2_cascade.png",
+                        n_diag=4, n_max_pred=5, n_perm=200, cutoff_year=2020):
+    """Page 'manuel' de la Phase 2.5 : diagnostic n-grammes obs vs attendu (11a) +
+    log-loss OOS du predicteur 'deficit => du' en fonction de n (11b, la montee = l'echec)."""
+    if df is None:
+        from src.acquisition.loader import load_draws
+        df = load_draws()
+
+    M = draws_to_multihot(df)
+
+    # 11a : observe vs attendu pour n_diag bits
+    _, obs, exp = _ngram_X2(M, n_diag)
+    obs_prop, exp_prop = obs / obs.sum(), exp / exp.sum()
+    labels = [format(i, f"0{n_diag}b") for i in range(2 ** n_diag)]
+    diag = ngram_diagnostic(df, n_max=n_diag, n_perm=n_perm)
+    p_diag = float(diag[diag["n_bits"] == n_diag]["p_perm"].iloc[0])
+
+    # 11b : log-loss OOS du predicteur selon n
+    ns = list(range(1, n_max_pred + 1))
+    ll = [log_loss(t["y"], t["p"]) for t in (cascade_predict(df, n, cutoff_year) for n in ns)]
+
+    sections = [
+        ("Hypothèse",
+         "On formalise l'intuition du joueur : représenter l'historique de chaque numéro en bits "
+         "(0 absent, 1 tiré), puis analyser les motifs de longueur croissante. Sous l'hypothèse "
+         "d'un tirage i.i.d., deux choses doivent tenir : les fréquences de motifs de n bits "
+         "collent à leur valeur théorique, et la règle « un motif en déficit est dû » n'apporte "
+         "aucun avantage à la prédiction."),
+        ("Démarche",
+         f"Volet diagnostic : on compte les motifs de {n_diag} bits observés contre attendus "
+         "sous i.i.d.(6/49), avec une p-value par permutation (qui gère le chevauchement des "
+         "fenêtres) — Figure 11a. Volet prédicteur : on encode la règle « déficit ⇒ dû » en "
+         "réversion à la moyenne, p = 2·(6/49) − taux réalisé (calculé causalement), et on mesure "
+         "sa log-loss hors-échantillon pour des longueurs n croissantes — Figure 11b."),
+        ("Résultats",
+         f"Les fréquences de motifs observées épousent la théorie (permutation p = {p_diag:.2f} à "
+         f"{n_diag} bits ; non significatif pour tout n) : aucune structure de bloc. Côté "
+         f"prédiction, la log-loss vaut le plancher à n = 1 ({ll[0]:.4f}) puis MONTE de façon "
+         f"monotone jusqu'à {ll[-1]:.4f} : plus on applique la règle du déficit, plus on se trompe."),
+        ("Conclusion",
+         "Le sophisme du joueur, formalisé puis exécuté, échoue sur les données : un motif « en "
+         "retard » n'est jamais dû. La convergence dilue la moyenne, elle ne rembourse pas les "
+         "compteurs. Rigueur d'un test d'aléa et réfutation d'une stratégie de pari, dans un seul "
+         "modèle."),
+    ]
+    cap_a = (f"Figure 11a — Fréquence des {2 ** n_diag} motifs de {n_diag} bits : observée (barres) "
+             f"vs théorique i.i.d. (points). Permutation p = {p_diag:.2f} : indistinguables.")
+    cap_b = ("Figure 11b — Log-loss hors-échantillon du prédicteur « déficit ⇒ dû » selon la "
+             "longueur n. Plus n grandit, plus la log-loss s'éloigne du plancher (vers le haut) : "
+             "la règle dégrade la prédiction.")
+
+    def style(ax):
+        ax.set_axisbelow(True); ax.grid(axis="y", color="0.9", linewidth=0.5)
+        ax.spines["top"].set_visible(False); ax.spines["right"].set_visible(False)
+        ax.tick_params(labelsize=8)
+
+    GAP_TT, GAP_SEC, LINE, CAP_GAP, chart_h = 0.018, 0.030, 0.014, 0.045, 0.165
+
+    with plt.rc_context({"font.family": "serif"}):
+        fig = plt.figure(figsize=(8.5, 12))
+        fig.text(0.5, 0.985, "11.  Cascade binaire : le sophisme du joueur formalisé",
+                 fontsize=14, fontweight="bold", ha="center", va="top")
+
+        y = 0.955
+        for head, body in sections:
+            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+            y -= GAP_TT
+            w = textwrap.fill(body, 96)
+            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+
+        # 11a : obs vs exp
+        top_a = y - 0.010
+        ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
+        xs = np.arange(2 ** n_diag)
+        ax_a.bar(xs, obs_prop, color="#4a6f8a", width=0.7, label="Observé")
+        ax_a.plot(xs, exp_prop, "o", color="crimson", markersize=5, label="Théorique i.i.d.")
+        ax_a.set_xticks(xs); ax_a.set_xticklabels(labels, rotation=90, fontsize=6)
+        ax_a.set_xlabel(f"Motif de {n_diag} bits", fontsize=10)
+        ax_a.set_ylabel("Proportion", fontsize=10)
+        ax_a.legend(loc="upper right", fontsize=8, framealpha=0.95)
+        style(ax_a)
+        cap_a_y = top_a - chart_h - CAP_GAP - 0.02
+        fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
+                 fontsize=9, color="#444444", style="italic", va="top")
+
+        # 11b : log-loss vs n
+        top_b = cap_a_y - 0.055
+        ax_b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
+        ax_b.plot(ns, ll, "o-", color="#4a6f8a", linewidth=1.6, markersize=5,
+                  label="Prédicteur « déficit ⇒ dû »")
+        ax_b.axhline(BERNOULLI_FLOOR, color="crimson", linestyle="--", linewidth=1.2,
+                     label=f"Plancher ≈ {BERNOULLI_FLOOR:.4f}")
+        ax_b.set_xticks(ns)
+        ax_b.set_xlabel("Longueur n de la cascade (bits)", fontsize=10)
+        ax_b.set_ylabel("Log-loss OOS (nats)", fontsize=10)
+        ax_b.legend(loc="upper left", fontsize=8, framealpha=0.95)
+        style(ax_b)
+        cap_b_y = top_b - chart_h - CAP_GAP
+        fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
                  fontsize=9, color="#444444", style="italic", va="top")
 
         fig.savefig(save_path, dpi=200, bbox_inches="tight")
