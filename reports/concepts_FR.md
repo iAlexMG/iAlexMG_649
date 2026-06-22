@@ -52,7 +52,7 @@
 - [x] On ne **prouve** jamais H0 ; « absence de preuve ≠ preuve d'absence »
 - [x] **Comparaisons multiples** & correction de **Bonferroni**
 - [x] **Monte-Carlo** : construire une loi nulle empirique quand la théorie ne suffit pas
-- [ ] Intervalle de **confiance** vs intervalle **crédible** (bayésien)
+- [x] Intervalle de **confiance** vs intervalle **crédible** (bayésien) — affirmation directe sur θ « vu les données »
 
 ---
 
@@ -64,7 +64,7 @@
 - [x] **Hypergéométrique** — tirage sans remise (pairs/impairs, bas/haut)
 - [x] **Distribution exacte de la somme** — comptage combinatoire des C(49,6) (DP sac à dos)
 - [x] **Normale / z-test** — test ciblé sur une moyenne (penchant monotone)
-- [ ] **Beta-Bernoulli** — conjugué bayésien de la binomiale (Phase 2.4)
+- [x] **Beta-Bernoulli** — conjugué bayésien de la binomiale ; posterior analytique `Beta(α+k, β+N−k)`
 
 ---
 
@@ -96,7 +96,7 @@
 - [x] **MLP** (PyTorch `nn`, BCEWithLogits) + **importance par permutation**
 - [x] **LSTM** (`nn.LSTM`, séquences multi-hot fenêtre L) ; **mirage in-sample** vs effondrement **out-of-sample** (courbes d'apprentissage par epoch)
 - [x] Sur-apprentissage / généralisation (train sous le plancher, OOS au-dessus, écart qui se creuse)
-- [ ] **Bayésien** Beta-Bernoulli : posteriors par numéro + indépendance (IC crédible)
+- [x] **Bayésien** Beta-Bernoulli : posteriors par numéro + indépendance (IC crédible) ; corrélation hors-diag = mécanique pure (−1/48)
 - [ ] Synthèse : échelle de modèles vs plancher OOS
 
 ### Pourquoi ces métriques ? (justification des choix — 2.1)

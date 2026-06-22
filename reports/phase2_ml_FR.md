@@ -120,8 +120,39 @@ l'avenir. *Si même un LSTM n'extrait rien, c'est qu'il n'y a rien à extraire.*
 
 ---
 
+## 2.4 — Estimation bayésienne (Beta-Bernoulli)
+
+Changement d'angle : on quitte le fréquentiste (tester, rejeter/non-rejeter) pour le
+**bayésien** (estimer une croyance). Chaque numéro a une probabilité de sortie θ
+incertaine ; a priori **uniforme Beta(1,1)** — on ne présuppose rien. La Beta étant
+**conjuguée** du Bernoulli, le posterior est analytique : après N tirages dont k sorties,
+`θ ~ Beta(1+k, 1+N−k)`. Aucune simulation, juste une addition.
+
+**Intervalle crédible (≠ confiance).** L'IC crédible à 95 % autorise l'affirmation
+directe que le profane croit (à tort) faire un IC fréquentiste : « il y a 95 % de
+probabilité que θ soit dans cette bande, **vu les données** ».
+
+**Résultats** (Figure 10) : les 49 moyennes posterieures se serrent autour de 6/49
+(0,1112 à 0,1350). **4 intervalles crédibles sur 49 ratent 6/49** (attendu ~2 par pur
+hasard) — dont 3 *au-dessus* de la ligne (n° 31, 34, 45), un seul en dessous (n° 14) :
+ce déséquilibre vers le haut est, une fois de plus, le faible penchant monotone vers les
+gros numéros vu en Phase 1 (T5/T6). Trop ténu et non ciblé pour être exploitable.
+
+**Contrôle d'indépendance** : la corrélation moyenne hors-diagonale des sorties vaut
+**−0,02083**, soit *exactement* l'attendu mécanique −1/48 (contrainte « 6 sorties par
+tirage ») ; `max|corr| = 0,062`. Aucune dépendance au-delà du mécanique : les numéros
+sont indépendants.
+
+**Conclusion.** Là où le fréquentiste « échoue à rejeter », le bayésien **quantifie
+positivement l'ordinaire** : chaque numéro est crédiblement banal. Deux paradigmes
+indépendants, une même conclusion.
+
+*Artefacts : `figures/fig10_phase2_bayesien.png` ; code `src/models/bayesian.py`,
+`src/models/plotting.py`.*
+
+---
+
 ## À venir
 
-- **2.4** Bayésien Beta-Bernoulli : posteriors par numéro + indépendance (IC crédibles).
 - **2.5** Synthèse : l'échelle de modèles (constante → fréquences → logistique → MLP →
   LSTM) converge toute vers le même plancher OOS.

@@ -215,3 +215,21 @@ R. À deux courbes de log-loss par epoch : **train** qui descend **sous** le pla
 R. La Phase 1 parle en p-values, austère. Ici on **voit** un réseau de neurones de pointe — censé « tout prédire » — échouer à battre une simple ligne droite (le plancher) malgré toute sa puissance. Viscéral : *si même un LSTM n'y arrive pas, c'est qu'il n'y a rien à prédire.*
 
 **Résultat observé (2.3)** : train 0,3721 → **0,3659** (sous le plancher = mémorisation) ; test 0,3727 → **0,3754** (au-dessus, monte) ; écart qui se creuse epoch après epoch. Test apparié LSTM vs constante : **p<0,0001, LSTM PIRE**. hit@6 OOS oscille (0,67–0,77) autour du hasard sans avantage stable = bruit. Le modèle le plus puissant échoue le plus franchement.
+
+---
+
+## Phase 2 — Sous-étape 2.4 (Bayésien Beta-Bernoulli)
+
+**Q-F1. Pourquoi Beta-Bernoulli ? C'est quoi la conjugaison ?**
+R. Chaque numéro suit un Bernoulli de paramètre θ. On met un a priori **Beta(α,β)** sur θ. La Beta est le **conjugué** du Bernoulli/binomial : après k sorties sur N tirages, le posterior est **encore une Beta**, analytique : `Beta(α+k, β+N−k)`. Pas de MCMC — juste une addition. Exact et élégant.
+
+**Q-F2. Quel a priori, et pourquoi est-ce honnête ?**
+R. **Uniforme Beta(1,1)** (ignorance totale) : on ne **suppose pas** la réponse, on laisse les 4 377 tirages parler. Avec autant de données, l'a priori (1 pseudo-observation) est **noyé** par la vraisemblance.
+
+**Q-F3. IC crédible vs IC de confiance ?**
+R. L'IC **crédible** dit ce que le profane croit qu'un IC dit : « 95 % de probabilité que θ soit dans l'intervalle, **vu les données** ». L'IC **de confiance** parle de la procédure (« 95 % des intervalles ainsi construits contiendraient θ »), pas de ce θ-ci. Le bayésien fait une **affirmation directe sur le paramètre**.
+
+**Q-F4. Qu'est-ce qui validerait H0 ici ?**
+R. Si les 49 IC crédibles à 95 % **contiennent 6/49**, aucun numéro n'est crédiblement chaud/froid. Sur 49, ~2-3 IC ratant 6/49 par hasard restent attendus. On **quantifie l'ordinaire** au lieu de seulement « ne pas rejeter ».
+
+**Résultat observé (2.4)** : moyennes posterieures resserrées (0,1112–0,1350) autour de 6/49 ; **4 IC ratent 6/49** (attendu ~2), dont 3 au-dessus (n° 31,34,45) — encore le penchant gros numéros. Indépendance : corrélation moyenne hors-diag **−0,02083 = exactement −1/48** (mécanique pure), aucune dépendance au-delà. Le bayésien confirme l'aléa par un chemin indépendant du fréquentiste.

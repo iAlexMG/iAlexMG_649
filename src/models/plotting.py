@@ -22,6 +22,13 @@ from src.models.mlp import train_mlp, predict_proba, permutation_importance
 from src.features.sequences import build_sequences, split_sequences
 from src.models.lstm import train_lstm
 
+from src.models.bayesian import posterior_params
+from src.config import LOTTO_649
+
+
+
+
+
 def make_mlp_figure(df=None, save_path="figures/fig08_phase2_mlp.png",
                     cutoff_year=2020, seed=0):
     """Page 'manuel' de la Phase 2.2 : importance par permutation (8a) + log-loss
@@ -232,3 +239,84 @@ def make_lstm_figure(df=None, save_path="figures/fig09_phase2_lstm.png",
         fig.savefig(save_path, dpi=200, bbox_inches="tight")
         plt.close(fig)
     return save_path
+
+
+def make_bayesian_figure(df=None, save_path="figures/fig10_phase2_bayesien.png",
+                         config=LOTTO_649):
+    """Page 'manuel' de la Phase 2.4 : moyennes posterieures + IC credibles 95 % par
+    numero (Beta-Bernoulli, a priori uniforme), vs 6/49."""
+    if df is None:
+        from src.acquisition.loader import load_draws
+        df = load_draws()
+
+    post = posterior_params(df, config)
+    p0 = config.single_draw_probability
+    N = len(df)
+    n_miss = int(post["miss"].sum())
+    expected_miss = 0.05 * config.n_balls
+
+    sections = [
+        ("Hypothèse",
+         "Adoptons l'angle bayésien. Chaque numéro a une probabilité de sortie θ que l'on "
+         "traite comme incertaine, avec un a priori uniforme Beta(1,1) — on ne présuppose "
+         "rien. Si le tirage est uniforme, tous les θ doivent se concentrer autour de "
+         f"{config.n_drawn}/{config.n_balls} ≈ {p0:.4f}, et chaque intervalle crédible à 95 % "
+         "doit contenir cette valeur."),
+        ("Démarche",
+         "La loi Beta est conjuguée du Bernoulli : après N tirages dont k sorties pour un "
+         "numéro, le posterior est exactement Beta(1+k, 1+N−k) — analytique, sans simulation. "
+         "On en tire la moyenne posterieure et l'intervalle crédible à 95 % (quantiles 2,5 % et "
+         f"97,5 %) pour chacun des {config.n_balls} numéros. Avec {N} tirages, l'a priori (1 "
+         "pseudo-observation) est noyé : les données parlent seules."),
+        ("Résultats",
+         f"Les {config.n_balls} moyennes posterieures se serrent autour de {p0:.4f}, et "
+         f"{n_miss} intervalle(s) crédible(s) seulement ratent {config.n_drawn}/{config.n_balls} "
+         f"— de l'ordre des {expected_miss:.0f} attendus par pur hasard sur {config.n_balls}. "
+         "L'intervalle crédible autorise l'affirmation directe : « il y a 95 % de probabilité "
+         "que θ soit dans cette bande, vu les données »."),
+        ("Conclusion",
+         "Là où le fréquentiste « échoue à rejeter », le bayésien quantifie positivement "
+         "l'ordinaire : chaque numéro est crédiblement banal, sa probabilité indiscernable de "
+         "6/49. Deux chemins indépendants, une même conclusion — il n'y a pas de numéro chanceux."),
+    ]
+    cap = (f"Figure 10 — Moyenne posterieure et intervalle crédible à 95 % de la probabilité de "
+           f"sortie de chaque numéro (Beta-Bernoulli, a priori uniforme). Ligne = "
+           f"{config.n_drawn}/{config.n_balls} ≈ {p0:.4f} ; en rouge, les IC qui la ratent.")
+
+    colors = ["crimson" if m else "#4a6f8a" for m in post["miss"]]
+    GAP_TT, GAP_SEC, LINE = 0.018, 0.030, 0.014
+
+    with plt.rc_context({"font.family": "serif"}):
+        fig = plt.figure(figsize=(8.5, 10.5))
+        fig.text(0.5, 0.975, "10.  Estimation bayésienne (Beta-Bernoulli)", fontsize=15,
+                 fontweight="bold", ha="center", va="top")
+
+        y = 0.945
+        for head, body in sections:
+            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+            y -= GAP_TT
+            w = textwrap.fill(body, 96)
+            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+
+        top = y - 0.01
+        ax = fig.add_axes([0.12, 0.17, 0.80, top - 0.17])
+        yerr = [post["post_mean"] - post["ci_low"], post["ci_high"] - post["post_mean"]]
+        ax.errorbar(post["number"], post["post_mean"], yerr=yerr, fmt="o", ecolor="0.6",
+                    markersize=4, capsize=2, linewidth=0.8, mfc="none", mec="0.4", zorder=2)
+        ax.scatter(post["number"], post["post_mean"], c=colors, s=18, zorder=3)
+        ax.axhline(p0, color="crimson", linestyle="--", linewidth=1.2,
+                   label=f"{config.n_drawn}/{config.n_balls} ≈ {p0:.4f}")
+        ax.set_xlabel("Numéro", fontsize=10)
+        ax.set_ylabel("P(sortie) — moyenne posterieure ± IC 95 %", fontsize=10)
+        ax.legend(loc="upper right", fontsize=8, framealpha=0.95)
+        ax.set_axisbelow(True); ax.grid(axis="y", color="0.9", linewidth=0.5)
+        ax.spines["top"].set_visible(False); ax.spines["right"].set_visible(False)
+
+        fig.text(0.12, 0.17 - 0.065, textwrap.fill(cap, 100),
+                 fontsize=9, color="#444444", style="italic", va="top")
+
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+        plt.close(fig)
+    return save_path
+
