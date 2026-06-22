@@ -25,13 +25,13 @@
 - [x] `np.random.default_rng` (générateur moderne, `seed`), `argpartition`
 
 ### scipy.stats
-- [x] `binom` (`pmf`/`cdf`/`sf`/`ppf`), `binomtest` (test exact)
+- [x] `binom` (`pmf`/`cdf`/`sf`/`ppf`), `binomtest` (test exact, `proportion_ci`)
 - [x] `chi2` (`sf`) — test du χ²
-- [ ] `geom` (géométrique), `hypergeom` (hypergéométrique), `norm` (z-test)
+- [x] `geom` (géométrique), `hypergeom` (hypergéométrique), `norm` (z-test)
 
 ### matplotlib
-- [x] `figure`/`axes`, `add_axes`, `fig.text`, `bar`, `axhline`, `savefig(dpi)`
-- [x] `rc_context` (style serif), `textwrap.fill`, gabarit « page de manuel »
+- [x] `figure`/`axes`, `add_axes`, `fig.text`, `bar`, `axhline`, `axhspan`, `errorbar`, `stem`, `savefig(dpi)`
+- [x] `rc_context` (style serif), `textwrap.fill`, gabarit « page de manuel » (Hyp/Dém/Rés/Concl)
 
 ### Outils & repro
 - [x] git : `add`/`commit`/`push`, `.gitignore`, `rm --cached`, `filter-repo`, `--set-upstream`
@@ -46,7 +46,7 @@
 - [x] Indépendance (entre tirages) vs **sans remise** (au sein d'un tirage)
 - [x] **H0 / H1**, p-value, seuil α
 - [x] Erreurs **type I** (faux positif, α) et **type II** (faux négatif, β)
-- [x] **Puissance** = 1 − β ; biais minimal détectable
+- [x] **Puissance** = 1 − β ; biais minimal détectable (rétrécit en ~1/√N)
 - [x] On ne **prouve** jamais H0 ; « absence de preuve ≠ preuve d'absence »
 - [x] **Comparaisons multiples** & correction de **Bonferroni**
 - [x] **Monte-Carlo** : construire une loi nulle empirique quand la théorie ne suffit pas
@@ -58,10 +58,10 @@
 
 - [x] **Binomiale** — nombre d'apparitions d'un numéro sur N tirages
 - [x] **χ²** (adéquation/uniformité) + correction population finie (moyenne nulle = n_balls − n_drawn)
-- [ ] **Géométrique** — écart entre deux apparitions (temps d'attente) ; propriété **sans mémoire**
-- [ ] **Hypergéométrique** — tirage sans remise (pairs/impairs, bas/haut)
-- [ ] **Distribution exacte de la somme** — comptage combinatoire des C(49,6)
-- [ ] **Normale / z-test** — test ciblé sur une moyenne (penchant monotone)
+- [x] **Géométrique** — écart entre deux apparitions (temps d'attente) ; propriété **sans mémoire**
+- [x] **Hypergéométrique** — tirage sans remise (pairs/impairs, bas/haut)
+- [x] **Distribution exacte de la somme** — comptage combinatoire des C(49,6) (DP sac à dos)
+- [x] **Normale / z-test** — test ciblé sur une moyenne (penchant monotone)
 - [ ] **Beta-Bernoulli** — conjugué bayésien de la binomiale (Phase 2.4)
 
 ---
@@ -71,16 +71,16 @@
 - [x] **T1** Test binomial exact par numéro + bande de confiance 95 %
 - [x] **T1** χ² d'uniformité (naïf vs Monte-Carlo) + correction sans remise
 - [x] **T1** Puissance & biais minimal détectable (ciblé vs global)
-- [ ] **T2** Distribution des **gaps** vs géométrique → **sophisme du joueur** (P(sort | âge))
-- [ ] **T3** **Main chaude** : P(sort | série de k apparitions) + IC + Bonferroni
-- [ ] **T4** **Indépendance** : test des **runs**, **ACF**, **Ljung-Box**, notion de « bruit blanc »
-- [ ] **T5** **Combinaisons** : somme (exacte), parité (hypergéométrique), z-test de la moyenne
-- [ ] **T6** Investigation d'anomalie : artefact de données vs effet réel
+- [x] **T2** Distribution des **gaps** vs géométrique → **sophisme du joueur** (P(sort | âge))
+- [x] **T3** **Main chaude** : P(sort | série de k apparitions) + IC + Bonferroni
+- [x] **T4** **Indépendance** : test des **runs**, **ACF**, **Ljung-Box**, notion de « bruit blanc »
+- [x] **T5** **Combinaisons** : somme (exacte), parité (hypergéométrique), z-test de la moyenne
+- [x] **T6** Investigation d'anomalie : artefact de données vs effet réel (stabilité temporelle)
 
 ### Concepts cognitifs démontés
 - [x] Cadre général : distinguer l'historique d'un hasard uniforme & indépendant
-- [ ] **Sophisme du joueur** (« il est dû »)
-- [ ] **Main chaude** (« il est en forme »)
+- [x] **Sophisme du joueur** (« il est dû »)
+- [x] **Main chaude** (« il est en forme »)
 
 ---
 

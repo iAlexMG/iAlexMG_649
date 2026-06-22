@@ -38,6 +38,9 @@ R. `df[main_cols].nunique(axis=1)` (nb de valeurs uniques par ligne) comparé à
 **Q. Pourquoi `parse_dates=["date"]` est plus sûr que lire en texte puis convertir ?**
 R. Le **bon type est garanti dès la lecture** → une étape de moins à oublier, tri chronologique correct, pas de texte résiduel.
 
+**Q. Pourquoi trier les numéros *par ligne* (`np.sort(..., axis=1)`) et pas trier les lignes ?**
+R. L'ordre de tirage n'a **aucun sens statistique** (un tirage est un *ensemble* de 6 numéros) ; trier par ligne rend chaque tirage **canonique** et comparable. `axis=1` = le long des colonnes, ligne par ligne.
+
 ---
 
 ## Phase 1 — Test 1 (Fréquences · binomiale · χ² · puissance)
@@ -75,6 +78,9 @@ R. « Absence de preuve ≠ preuve d'absence ». Sans puissance, un non-rejet es
 **Q. (Puissance) Ciblé (binomial) vs global (χ²) : qui détecte un petit biais sur un numéro précis avec moins de données ?**
 R. Le **ciblé**. Le χ² dilue le signal sur 48 ddl (il doit « surveiller » les 49 numéros) ; le ciblé concentre toute la puissance sur le numéro visé. (Mais le ciblé suppose qu'on sait *où* regarder.)
 
+**Q. (Quiz d'attente) Avec plus de tirages (N plus grand), le biais minimal détectable est-il plus petit ou plus grand ?**
+R. **Plus petit** : l'écart-type relatif de la bande rétrécit en ~`1/√N` → plus de données = on détecte des biais plus fins.
+
 ---
 
 ## Phase 1 — Test 2 (Gaps vs loi géométrique · sophisme du joueur)
@@ -87,6 +93,9 @@ R. Le temps d'attente (nb d'essais jusqu'au prochain succès) d'un processus de 
 
 **Q. La propriété « sans mémoire » et en quoi elle réfute « il est dû » ?**
 R. `P(T > m+n | T > m) = P(T > n)` : le processus ne « se souvient » pas du temps déjà attendu. Qu'un numéro soit absent depuis 5 ou 30 tirages, sa probabilité de sortir au prochain reste **6/49**. Le passé ne porte **aucune** information prédictive → le sophisme du joueur est faux.
+
+**Q. (Quiz d'attente) Autour de quelle valeur P(sort | âge) doit-elle osciller, et l'IC doit-il la contenir ?**
+R. Autour de **6/49 ≈ 0,122** ; oui, les IC à 95 % doivent (presque toujours) la contenir, quel que soit l'âge.
 
 ---
 
@@ -101,6 +110,9 @@ R. Pour chaque k, on a `n_k` occasions (un numéro était sur une série de k) e
 **Q. Pourquoi corriger (Bonferroni) ? Et le problème des grands k ?**
 R. On teste plusieurs k → comparaisons multiples → correction `α/(nb de k)`. Pour les **grands** k, `n_k` est **petit** (apparaître k fois d'affilée a une proba ≈ (6/49)^k, minuscule) → IC larges → un `P(sort)` élevé à k=4 est probablement du **bruit**, pas un signal.
 
+**Q. (Quiz d'attente) Si P(sort | série de 4) ≈ 0,19 mais n ≈ 37, est-ce une preuve de main chaude ?**
+R. **Non.** On regarde : le `n` (minuscule), l'**IC** (large, et il contient 6/49), la **p-value** (non significative) et **Bonferroni**. Tout pointe vers du bruit d'échantillon, pas un signal.
+
 ---
 
 ## Phase 1 — Test 4 (Indépendance · runs · ACF · Ljung-Box)
@@ -114,6 +126,9 @@ R. Le **test des runs** détecte une non-aléatoire dans la **séquence des sign
 **Q. Définition du bruit blanc ? Pourquoi l'indépendance des tirages l'implique-t-elle ?**
 R. Bruit blanc = moyenne constante, variance constante, **autocorrélation nulle** à tout décalage ≠ 0. Si les tirages sont indépendants, la somme d'un tirage est calculée à partir de tirages indépendants → les sommes successives sont indépendantes → aucune autocorrélation → bruit blanc.
 
+**Q. (Quiz d'attente) Sur 40 décalages ACF, combien hors bande attend-on sous indépendance parfaite ?**
+R. ≈ `40 × 0,05 = 2`. Quelques dépassements isolés sont donc **attendus**, pas alarmants.
+
 ---
 
 ## Phase 1 — Test 5 (Combinaisons · somme · parité · z-test)
@@ -126,6 +141,9 @@ R. On peut **énumérer** les `C(49,6)` combinaisons et compter combien donnent 
 
 **Q. z-test sur la moyenne : pourquoi plus puissant qu'un χ² pour un penchant bas/haut ?**
 R. Un penchant **monotone** décale la **moyenne** : tout le signal se concentre dans **un seul** nombre. Le χ² sur la forme entière éparpille son attention sur de nombreuses cellules → il **dilue** un décalage directionnel. Ciblé (moyenne/z) ≫ omnibus (χ²), comme en T1.
+
+**Q. (Quiz d'attente) La forme passe le χ² (p > 0,05) mais le z est grand : est-ce contradictoire ?**
+R. **Non, complémentaire.** Le χ² (omnibus, ~159 cellules) dilue un petit décalage monotone et le rate ; le z (ciblé) le capte. C'est la démonstration concrète « ciblé ≫ omnibus » — exactement la leçon de T1.
 
 ---
 
