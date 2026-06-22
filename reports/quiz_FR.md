@@ -179,3 +179,21 @@ R. Sous aléa, le tirage est sans mémoire : P(sortie au prochain) = 6/49 quel q
 
 **Q-B2. Quelle proportion moyenne de `y = 1` attend-on sur le panel ?**
 R. 6 cellules à 1 sur 49 par tirage → **6/49 ≈ 0,1224**. C'est le **taux de base** : la baseline constante prédisant 0,1224 partout doit retomber pile dessus, et c'est ce taux qui fixe le plancher d'entropie 0,372.
+
+---
+
+## Phase 2 — Sous-étape 2.2 (MLP · importance par permutation)
+
+**Q-D1. Pourquoi un MLP peut *mémoriser* le train sans *généraliser* ?**
+R. Un MLP est un **approximateur universel** : avec assez de neurones il épouse n'importe quelle fonction, y compris les **coïncidences** du train. Sans signal réel, il « apprend » ces accidents → log-loss in-sample qui peut descendre sous 0,372, mais qui **remonte** au plancher hors-échantillon. Cet écart in-sample↘ / OOS↗ est la **signature du sur-apprentissage sur du bruit** (amplifiée au LSTM en 2.3).
+
+**Q-D2. C'est quoi l'importance par permutation ?**
+R. On **mélange aléatoirement une colonne de feature** dans le test (on casse son lien avec la cible) et on mesure de combien la log-loss OOS se **dégrade**. Forte dégradation = signal réel ; ≈ 0 = feature inutile. Avantages : **model-agnostic**, et mesure l'usage **réel hors-échantillon** (pas la taille des poids, trompeuse).
+
+**Q-D3. Pourquoi s'attend-on à du plat (importances ≈ 0) ?**
+R. Phase 1 + baseline 2.1 ont montré qu'il n'y a **aucun signal causal** : permuter une feature inutile ne change rien. Le coef `gap`≈0 de 2.1 le préfigurait. Une importance grosse **et stable OOS** ferait chercher un leakage avant de crier victoire.
+
+**Q-D4. Pourquoi rapporter la log-loss in-sample ET out-of-sample ?**
+R. Pour **rendre le mirage visible** : seule la comparaison des deux révèle le sur-apprentissage. Un chiffre OOS seul ne dit pas si le modèle a « cru » apprendre. C'est le dispositif narratif central de la Phase 2.
+
+**Résultat observé (2.2)** : in-sample 0,3719 ≈ OOS 0,3721 ≈ plancher 0,3718 (le MLP n'a que 5 features faibles, pas de quoi mémoriser → témoin négatif) ; importances toutes ≈ 0 (max `gap` +0,001) ; hit@6 0,69 < hasard 0,735. **Piège du test apparié** : MLP vs constante p=0,029 « significatif »… mais le MLP est *plus mauvais* (0,3721 > 0,3718) → « significatif » ne veut pas dire « a trouvé un signal » ; ici la complexité **nuit**.

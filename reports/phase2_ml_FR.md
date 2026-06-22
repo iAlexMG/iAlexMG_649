@@ -1,0 +1,91 @@
+# Phase 2 — ML / Deep Learning comme preuve empirique (FR)
+
+> Rapport de narration vivant. La Phase 1 a montré, par des **tests statistiques
+> classiques**, qu'on échoue à distinguer l'historique d'un tirage uniforme et
+> indépendant. La Phase 2 le démontre autrement : on lâche des modèles d'apprentissage
+> de plus en plus puissants sur les données et on vérifie qu'ils **n'arrivent pas** à
+> battre le hasard **hors-échantillon**. L'effondrement in-sample → out-of-sample
+> *est* la démonstration.
+
+## Le dispositif (commun à toute la phase)
+
+- **Représentation** : on transforme l'historique en **panel** de cellules `(tirage t,
+  numéro j)`, j = 1…49. Cible binaire `y[t,j] = 1` si j est tiré au tirage t. Tout
+  modèle prédit `p[t,j] = P(j sort au tirage t | passé)`. Panel = (4 377 − 1) × 49 =
+  **214 424 lignes** (le premier tirage est exclu, faute d'historique).
+- **Features causales** (strictement < t, zéro fuite du futur) : `gap` (tirages depuis
+  la dernière sortie), `streak` (présences consécutives), `rollfreq` (fréquence sur
+  les 50 derniers tirages), `cumfreq` (fréquence cumulée), `number_value` (j/49).
+- **Protocole anti-triche** : split **temporel** (train ≤ 2020 : 188 846 lignes ;
+  test > 2020 : 25 578 lignes), **jamais de shuffle** (features cumulatives → un
+  mélange ferait fuiter le futur dans le passé), normalisation apprise **sur le train
+  seul**, seeds fixés, **test apparié** (Wilcoxon par tirage) pour juger si un écart
+  est réel ou du bruit.
+- **Métriques & plancher** : log-loss (base e) et Brier sont des **règles de score
+  propres** — leur espérance est minimisée quand la proba prédite égale la vraie proba.
+  Le **plancher** est donc l'entropie binaire de p = 6/49 :
+  `H(6/49) = −p·ln p − (1−p)·ln(1−p) ≈ **0,3718 nat**`. Aucun modèle honnête ne peut y
+  passer durablement sous H0. `hit@6` (numéros les mieux classés réellement tirés) a
+  pour référence hasard `6 × 6/49 ≈ 0,735`.
+
+---
+
+## 2.1 — Baselines + harnais d'évaluation
+
+Trois baselines, du plus bête au moins bête : **constante** (p = 6/49 partout),
+**fréquences** (p[j] = fréquence du numéro apprise sur le train), **régression
+logistique** (sur les 5 features normalisées).
+
+| Modèle | log-loss OOS | Brier | hit@6 |
+|---|---|---|---|
+| constante 6/49 | 0,3718 | 0,1075 | 0,680 |
+| fréquences | 0,3720 | 0,1075 | 0,684 |
+| logistique | 0,3719 | 0,1075 | 0,730 |
+| **plancher** | **0,3718** | — | **0,735** |
+
+**Lecture.** Les trois baselines sont **collées au plancher**. La constante l'atteint
+*pile* (elle prédit le vrai taux de base). La logistique est même très légèrement
+*pire* que la constante. Le **coefficient logistique sur `gap` ≈ 0** (+0,0017) : pas de
+sophisme du joueur, pas de main chaude — le modèle, libre d'exploiter le retard d'un
+numéro, choisit de l'ignorer. Le plus gros coefficient, `number_value` (+0,025), est le
+fantôme du léger penchant vers les gros numéros détecté en Phase 1 (T5, z≈3,2) ; il ne
+sert à rien (hit@6 < hasard). **Test apparié logistique vs constante : p = 0,14 →
+aucun écart significatif.**
+
+---
+
+## 2.2 — MLP + importance par permutation
+
+On monte d'un cran : un **MLP** (PyTorch, deux couches de 64 neurones, BCEWithLogits),
+bien plus capable que la logistique. S'il existait un signal, ce réseau non-linéaire
+devrait le capter.
+
+**Le mirage… n'a pas eu lieu — et c'est le bon résultat.** Log-loss in-sample 0,3719,
+out-of-sample 0,3721, plancher 0,3718 : **tout est collé au plancher** (Figure 8b). Avec
+seulement 5 features faibles, le MLP n'a rien à mémoriser ; il sert ici de **témoin
+négatif**. Le vrai mirage spectaculaire (in-sample qui plonge, OOS qui s'effondre)
+viendra au LSTM (2.3), nourri de la séquence multi-hot complète.
+
+**Importance par permutation** (Figure 8a) : en mélangeant chaque feature dans le test,
+la dégradation maximale de log-loss est **+0,001 nat** (`gap`) — du bruit. Aucune
+feature ne porte de signal exploitable.
+
+**Le piège du « significatif ».** Le test apparié MLP vs constante donne **p = 0,029**,
+formellement « significatif »… mais dans le **mauvais sens** : le MLP (0,3721) est
+*significativement pire* que la bête constante (0,3718). Leçon clé pour la narration :
+« significatif » ≠ « a trouvé un signal ». Ici, le seul effet détectable est que **la
+complexité dégrade la prédiction**. L'effet est minuscule (~0,0003 nat) et négatif —
+détectable sur des centaines de tirages mais pratiquement nul, et nuisible.
+
+*Artefacts : `figures/fig08_phase2_mlp.png` ; code `src/models/mlp.py`,
+`src/models/plotting.py`.*
+
+---
+
+## À venir
+
+- **2.3** LSTM sur séquences multi-hot → la punchline : mirage in-sample, effondrement
+  out-of-sample à 6/49.
+- **2.4** Bayésien Beta-Bernoulli : posteriors par numéro + indépendance (IC crédibles).
+- **2.5** Synthèse : l'échelle de modèles (constante → fréquences → logistique → MLP →
+  LSTM) converge toute vers le même plancher OOS.
