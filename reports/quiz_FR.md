@@ -157,3 +157,25 @@ R. On découpe l'historique en **sous-périodes indépendantes** (décennies, tr
 
 **Q. Même réel, pourquoi le biais est-il inexploitable ?**
 R. Parce que T1 + Bonferroni ont montré qu'**aucun numéro individuel ne dévie** significativement. Un décalage de +0,27 sur le numéro moyen (~1 %) ne dit pas *quels* numéros jouer ; gagner exige de matcher 6 numéros exacts, pas d'avoir la bonne moyenne. Statistiquement détectable (grand N), pratiquement nul.
+
+---
+
+## Phase 2 — Sous-étape 2.1 (Features causales · baselines · harnais d'éval)
+
+**Q1. Pourquoi chaque feature au temps *t* doit-elle être calculée *strictement* sur l'information avant *t* (< t, pas ≤ t) ?**
+R. Un modèle ne « prédit » que s'il ne voit que le passé au moment de décider. Inclure le tirage *t* dans ses propres features = injecter la réponse dans la question = **leakage**. Ex. : `gap` recalculé en incluant *t* vaudrait 0 pile pour les numéros qui viennent de sortir → le modèle « apprend » gap=0 ⇒ sorti, performance fabuleuse mais **irréalisable** (au moment de parier on ne connaît pas encore *t*). Règle de fer : feature(t) n'utilise que les tirages 0…t−1.
+
+**Q2. Pourquoi un split temporel (train ≤ 2020, test après) et pas un shuffle ?**
+R. Le shuffle placerait des tirages futurs au train et passés au test. Surtout, nos features sont **cumulatives** (`cumfreq`, `rollfreq`, `gap` dépendent de tout l'historique antérieur) : une ligne de test « du passé » aurait des features calculées à partir de tirages qui, mélangés, sont au train → le test n'est plus hors-échantillon (leakage). Le split temporel est le seul qui imite la réalité : entraîner sur ce qu'on savait, évaluer sur ce qui est venu après.
+
+**Q3. D'où vient le plancher de log-loss ≈ 0,372, et pourquoi est-ce un plancher ?**
+R. Chaque numéro est un Bernoulli de paramètre p = 6/49 ≈ 0,1224. Le meilleur log-loss atteignable est l'entropie binaire `H(p) = −p·ln p − (1−p)·ln(1−p) ≈ 0,257 + 0,115 = 0,372 nats`. C'est un plancher car la log-loss est une **règle de score propre** : son espérance est minimisée exactement quand la proba prédite = la vraie proba. Sous aléa uniforme/indépendant, personne ne peut faire mieux durablement hors-échantillon ; « battre » 0,372 sur le test = sur-apprentissage du bruit (ou leakage), qui s'effondre au test suivant.
+
+**Q4. Pourquoi normaliser les features avec les stats du train seul ?**
+R. Moyenne/écart-type sont des paramètres **appris**. Les calculer sur l'ensemble complet laisse le test influencer la transformation → leakage (subtil mais réel). On *fit* le scaler sur le train, on *applique* au test avec ces constantes — ce qui reflète aussi la réalité (le jour J on n'a que les stats du passé).
+
+**Q-B1. Quelle relation `gap → P(sortie)` un modèle honnête doit-il trouver, et qu'attend-on du coefficient logistique sur `gap` ?**
+R. Sous aléa, le tirage est sans mémoire : P(sortie au prochain) = 6/49 quel que soit le gap → relation **plate**. Le sophisme du joueur prédirait une pente positive (« dû »), la main chaude une pente négative (« chaud ») ; la vérité = pente nulle (les gaps suivent une géométrique, cf. T2). Donc le **coefficient sur `gap` doit être indistinguable de 0** (IC couvrant 0). Un coef significatif hors-échantillon = chercher le leakage avant de crier découverte.
+
+**Q-B2. Quelle proportion moyenne de `y = 1` attend-on sur le panel ?**
+R. 6 cellules à 1 sur 49 par tirage → **6/49 ≈ 0,1224**. C'est le **taux de base** : la baseline constante prédisant 0,1224 partout doit retomber pile dessus, et c'est ce taux qui fixe le plancher d'entropie 0,372.
