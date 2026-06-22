@@ -11,7 +11,9 @@
 ### Python
 - [x] `@dataclass` (+ `frozen=True` immutable) et `@property` (valeur calculée)
 - [x] Annotations de types, `list comprehension`, `pathlib.Path`
-- [ ] Modules `torch` (Phase 2) ; piège Windows `KMP_DUPLICATE_LIB_OK=TRUE` avant import
+- [x] Modules `torch` (Phase 2, build **CPU**) ; piège Windows `KMP_DUPLICATE_LIB_OK=TRUE` avant import (dans `conftest.py`) ; conflit `setuptools` torch(<82)/sip(≥75.8.1) → épingler `>=75.8.1,<82`
+- [x] `sklearn` : `StandardScaler` (fit train, transform train+test), `LogisticRegression`
+- [x] `scipy.stats.wilcoxon` (test apparié non-paramétrique)
 
 ### pandas
 - [x] `read_csv` (`parse_dates`, `names`, `header`) — et le piège « virgule dans la date »
@@ -86,16 +88,24 @@
 
 ## E. ML / Deep Learning — Phase 2
 
-- [ ] **Features causales** : `gap`, `streak`, `rollfreq_W`, `cumfreq`, `number_value` (zéro fuite du futur)
-- [ ] Normalisation (centrer/réduire **sur le train**)
-- [ ] **Baselines** : constant 6/49, fréquences, régression logistique
-- [ ] **Métriques** : log-loss, Brier, hit@6, **plancher** = entropie de Bernoulli(6/49) ≈ 0,372
-- [ ] **Split temporel** (jamais de shuffle), seeds fixés, **test apparié** entre modèles
+- [x] **Features causales** : `gap`, `streak`, `rollfreq` (W=50), `cumfreq`, `number_value` (zéro fuite du futur, calcul strict < t) — *panel multi-hot (T−1)×49, cible y*
+- [x] Normalisation (centrer/réduire **sur le train** seulement — sinon leakage)
+- [x] **Baselines** : constant 6/49, fréquences apprises, régression logistique
+- [x] **Métriques** : log-loss, Brier, hit@6, **plancher** = entropie de Bernoulli(6/49) ≈ 0,372
+- [x] **Split temporel** (jamais de shuffle), seeds fixés, **test apparié** entre modèles
 - [ ] **MLP** (PyTorch `nn`) + **importance par permutation**
 - [ ] **LSTM** sur séquences multi-hot ; **mirage in-sample** vs effondrement **out-of-sample**
 - [ ] Sur-apprentissage / généralisation
 - [ ] **Bayésien** Beta-Bernoulli : posteriors par numéro + indépendance (IC crédible)
 - [ ] Synthèse : échelle de modèles vs plancher OOS
+
+### Pourquoi ces métriques ? (justification des choix — 2.1)
+- **Log-loss (entropie croisée binaire), base e** : c'est une **règle de score propre** — son espérance est minimisée *exactement* quand la proba prédite égale la vraie proba. Donc si l'aléa est vrai (p=6/49), **aucun modèle ne peut durablement passer sous le plancher** `H(6/49) ≈ 0,372 nats`. C'est notre juge incorruptible : « battre » le plancher OOS = leakage ou sur-apprentissage. On clippe les probas dans `[1e-15, 1−1e-15]` pour éviter `log(0) = −∞`.
+- **Brier (MSE des probas)** : seconde règle de score propre, plus douce (quadratique) et bornée `[0,1]` ; sert de contre-vérification — si log-loss et Brier racontent la même histoire, le verdict est robuste.
+- **hit@6** : métrique « métier » lisible pour la vidéo (combien de numéros bien classés par tirage). Référence hasard = `6 × 6/49 ≈ 0,735`. Un modèle utile devrait la dépasser nettement ; on observe qu'il ne le fait pas.
+- **Pourquoi un plancher théorique du tout** : sans repère, un log-loss de 0,37 « semble bon ». Le plancher transforme un chiffre nu en **verdict** : 0,372 = « rien appris », et c'est *optimal* sous H0.
+- **Test apparié (Wilcoxon signed-rank par tirage)** : les modèles voient les mêmes tirages (durs/faciles partagés) ; comparer les pertes **par tirage** annule cette variance commune → bien plus **puissant** que comparer deux moyennes globales. Non-paramétrique = pas d'hypothèse de normalité des pertes. Répond à « cet écart de log-loss est-il **réel** ou du bruit ? ».
+- **Split temporel, pas de shuffle** : features cumulatives ⇒ mélanger ferait fuiter le futur dans le passé. Le seul protocole honnête = entraîner sur ≤2020, évaluer après.
 
 ---
 
