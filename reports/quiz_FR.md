@@ -83,7 +83,7 @@ R. **Plus petit** : l'écart-type relatif de la bande rétrécit en ~`1/√N` �
 
 ---
 
-## Phase 1 — Test 2 (Gaps vs loi géométrique · sophisme du joueur)
+## Phase 1 — Test 2 (Gaps vs loi géométrique · mythe du numéro en retard)
 
 **Q. Quel est le modèle aléatoire ? Que mesure-t-on ?**
 R. Pour un numéro donné, on mesure le **gap** = nombre de tirages entre deux apparitions successives. Sous H0, à chaque tirage le numéro est « présent » (succès, p = 6/49) ou « absent » (échec), **indépendamment** — un processus de Bernoulli. Le gap est le **temps d'attente** entre deux succès.
@@ -92,17 +92,17 @@ R. Pour un numéro donné, on mesure le **gap** = nombre de tirages entre deux a
 R. Le temps d'attente (nb d'essais jusqu'au prochain succès) d'un processus de Bernoulli suit une loi **géométrique** de paramètre `p = 6/49`, d'espérance `1/p = 49/6 ≈ 8,17`. C'est **la même pièce** que la binomiale : la binomiale compte les succès sur N essais fixés ; la géométrique compte les essais jusqu'à un succès. Deux facettes du même processus.
 
 **Q. La propriété « sans mémoire » et en quoi elle réfute « il est dû » ?**
-R. `P(T > m+n | T > m) = P(T > n)` : le processus ne « se souvient » pas du temps déjà attendu. Qu'un numéro soit absent depuis 5 ou 30 tirages, sa probabilité de sortir au prochain reste **6/49**. Le passé ne porte **aucune** information prédictive → le sophisme du joueur est faux.
+R. `P(T > m+n | T > m) = P(T > n)` : le processus ne « se souvient » pas du temps déjà attendu. Qu'un numéro soit absent depuis 5 ou 30 tirages, sa probabilité de sortir au prochain reste **6/49**. Le passé ne porte **aucune** information prédictive → le mythe du numéro en retard est faux.
 
 **Q. (Quiz d'attente) Autour de quelle valeur P(sort | âge) doit-elle osciller, et l'IC doit-il la contenir ?**
 R. Autour de **6/49 ≈ 0,122** ; oui, les IC à 95 % doivent (presque toujours) la contenir, quel que soit l'âge.
 
 ---
 
-## Phase 1 — Test 3 (Main chaude)
+## Phase 1 — Test 3 (Le numéro « en avance »)
 
 **Q. Le modèle / H0 : qu'est-ce qu'une « série » et que vaut P(sort | série de k) sous H0 ?**
-R. La **série (streak)** d'un numéro = nombre de tirages **consécutifs** où il vient d'apparaître, juste avant t. Sous H0 (indépendance), `P(sort en t | série de k) = 6/49`, **quel que soit k** : les tirages étant indépendants, la série récente ne porte aucune information. La main chaude prédit `> 6/49` ; H0 dit `= 6/49`.
+R. La **série (streak)** d'un numéro = nombre de tirages **consécutifs** où il vient d'apparaître, juste avant t. Sous H0 (indépendance), `P(sort en t | série de k) = 6/49`, **quel que soit k** : les tirages étant indépendants, la série récente ne porte aucune information. Le mythe du numéro en avance prédit `> 6/49` ; H0 dit `= 6/49`.
 
 **Q. Quelle loi / quel test pour chaque longueur de série k ?**
 R. Pour chaque k, on a `n_k` occasions (un numéro était sur une série de k) et on compte combien de fois il **réapparaît** au tirage suivant → `Binomial(n_k, 6/49)`. Test **binomial exact** par k, avec IC.
@@ -110,7 +110,7 @@ R. Pour chaque k, on a `n_k` occasions (un numéro était sur une série de k) e
 **Q. Pourquoi corriger (Bonferroni) ? Et le problème des grands k ?**
 R. On teste plusieurs k → comparaisons multiples → correction `α/(nb de k)`. Pour les **grands** k, `n_k` est **petit** (apparaître k fois d'affilée a une proba ≈ (6/49)^k, minuscule) → IC larges → un `P(sort)` élevé à k=4 est probablement du **bruit**, pas un signal.
 
-**Q. (Quiz d'attente) Si P(sort | série de 4) ≈ 0,19 mais n ≈ 37, est-ce une preuve de main chaude ?**
+**Q. (Quiz d'attente) Si P(sort | série de 4) ≈ 0,19 mais n ≈ 37, est-ce une preuve de mythe du numéro en avance ?**
 R. **Non.** On regarde : le `n` (minuscule), l'**IC** (large, et il contient 6/49), la **p-value** (non significative) et **Bonferroni**. Tout pointe vers du bruit d'échantillon, pas un signal.
 
 ---
@@ -175,7 +175,7 @@ R. Chaque numéro est un Bernoulli de paramètre p = 6/49 ≈ 0,1224. Le meilleu
 R. Moyenne/écart-type sont des paramètres **appris**. Les calculer sur l'ensemble complet laisse le test influencer la transformation → leakage (subtil mais réel). On *fit* le scaler sur le train, on *applique* au test avec ces constantes — ce qui reflète aussi la réalité (le jour J on n'a que les stats du passé).
 
 **Q-B1. Quelle relation `gap → P(sortie)` un modèle honnête doit-il trouver, et qu'attend-on du coefficient logistique sur `gap` ?**
-R. Sous aléa, le tirage est sans mémoire : P(sortie au prochain) = 6/49 quel que soit le gap → relation **plate**. Le sophisme du joueur prédirait une pente positive (« dû »), la main chaude une pente négative (« chaud ») ; la vérité = pente nulle (les gaps suivent une géométrique, cf. T2). Donc le **coefficient sur `gap` doit être indistinguable de 0** (IC couvrant 0). Un coef significatif hors-échantillon = chercher le leakage avant de crier découverte.
+R. Sous aléa, le tirage est sans mémoire : P(sortie au prochain) = 6/49 quel que soit le gap → relation **plate**. Le mythe du numéro en retard prédirait une pente positive (« dû »), le mythe du numéro en avance une pente négative (« en avance ») ; la vérité = pente nulle (les gaps suivent une géométrique, cf. T2). Donc le **coefficient sur `gap` doit être indistinguable de 0** (IC couvrant 0). Un coef significatif hors-échantillon = chercher le leakage avant de crier découverte.
 
 **Q-B2. Quelle proportion moyenne de `y = 1` attend-on sur le panel ?**
 R. 6 cellules à 1 sur 49 par tirage → **6/49 ≈ 0,1224**. C'est le **taux de base** : la baseline constante prédisant 0,1224 partout doit retomber pile dessus, et c'est ce taux qui fixe le plancher d'entropie 0,372.
@@ -230,7 +230,7 @@ R. **Uniforme Beta(1,1)** (ignorance totale) : on ne **suppose pas** la réponse
 R. L'IC **crédible** dit ce que le profane croit qu'un IC dit : « 95 % de probabilité que θ soit dans l'intervalle, **vu les données** ». L'IC **de confiance** parle de la procédure (« 95 % des intervalles ainsi construits contiendraient θ »), pas de ce θ-ci. Le bayésien fait une **affirmation directe sur le paramètre**.
 
 **Q-F4. Qu'est-ce qui validerait H0 ici ?**
-R. Si les 49 IC crédibles à 95 % **contiennent 6/49**, aucun numéro n'est crédiblement chaud/froid. Sur 49, ~2-3 IC ratant 6/49 par hasard restent attendus. On **quantifie l'ordinaire** au lieu de seulement « ne pas rejeter ».
+R. Si les 49 IC crédibles à 95 % **contiennent 6/49**, aucun numéro n'est crédiblement « en avance » ou « en retard ». Sur 49, ~2-3 IC ratant 6/49 par hasard restent attendus. On **quantifie l'ordinaire** au lieu de seulement « ne pas rejeter ».
 
 **Résultat observé (2.4)** : moyennes posterieures resserrées (0,1112–0,1350) autour de 6/49 ; **4 IC ratent 6/49** (attendu ~2), dont 3 au-dessus (n° 31,34,45) — encore le penchant gros numéros. Indépendance : corrélation moyenne hors-diag **−0,02083 = exactement −1/48** (mécanique pure), aucune dépendance au-delà. Le bayésien confirme l'aléa par un chemin indépendant du fréquentiste.
 
@@ -242,7 +242,7 @@ R. Si les 49 IC crédibles à 95 % **contiennent 6/49**, aucun numéro n'est cr�
 R. Non : c'est une **analyse de n-grammes** (fréquence des blocs de n bits de la séquence binaire de chaque numéro), pas un réseau entraîné. C'est la famille des tests **block frequency / sériel** (suite NIST de validation d'aléa). 1 bit = fréquence pure = Test 1 ; le test prend son sens dès 2 bits (structure temporelle).
 
 **Q-G2. Pourquoi la règle « un motif en déficit est dû » est-elle fausse ?**
-R. C'est le **sophisme du joueur** habillé. Sous indépendance, `P(bit suivant=1)=6/49` quel que soit le contexte. La convergence des proportions vient de ce que le **dénominateur grossit** (loi des grands nombres), pas d'un rattrapage des compteurs : un déficit n'est **jamais remboursé**.
+R. C'est le **mythe du numéro en retard** habillé. Sous indépendance, `P(bit suivant=1)=6/49` quel que soit le contexte. La convergence des proportions vient de ce que le **dénominateur grossit** (loi des grands nombres), pas d'un rattrapage des compteurs : un déficit n'est **jamais remboursé**.
 
 **Q-G3. Pourquoi une p-value par permutation plutôt qu'un χ² pour le diagnostic ?**
 R. Les fenêtres n-grammes **se chevauchent** → leurs compteurs sont corrélés ; un χ² naïf (compteurs supposés indépendants) **sur-déclare** des écarts. Le **remélange du temps** de chaque numéro construit une loi nulle valide (préserve la fréquence marginale, détruit la structure temporelle).
@@ -250,4 +250,4 @@ R. Les fenêtres n-grammes **se chevauchent** → leurs compteurs sont corrélé
 **Q-G4. Comment encode-t-on la règle « déficit ⇒ dû » pour la tester ?**
 R. En **réversion à la moyenne** : `p(suivant=1) = clip(2·p0 − taux réalisé)`, où le taux réalisé = fréquence empirique de complétion du contexte (n−1 bits), comptée **causalement** (historique < t). Déficit → on prédit plus, surplus → moins. Passée dans le harnais OOS, elle ne doit pas battre le plancher.
 
-**Résultat observé (2.5)** : diagnostic — permutation p = 0,83/0,80/0,72/0,36 (n=2→5), aucune structure de bloc, motifs collés au théorique. Prédicteur — log-loss OOS = **plancher à n=1 (0,3718) puis MONTE monotone jusqu'à 0,3762** (n=5) : plus on applique la règle du déficit, plus on se trompe. Test apparié : cascade pire que le plancher. **Le sophisme du joueur, mesuré et réfuté.**
+**Résultat observé (2.5)** : diagnostic — permutation p = 0,83/0,80/0,72/0,36 (n=2→5), aucune structure de bloc, motifs collés au théorique. Prédicteur — log-loss OOS = **plancher à n=1 (0,3718) puis MONTE monotone jusqu'à 0,3762** (n=5) : plus on applique la règle du déficit, plus on se trompe. Test apparié : cascade pire que le plancher. **Le mythe du numéro en retard, mesuré et réfuté.**

@@ -5,7 +5,7 @@ Deux volets, honnetes :
       i.i.d.(6/49), avec p-value par PERMUTATION (gere le chevauchement des fenetres).
   (B) PREDICTEUR : la regle 'deficit => du' encodee en reversion a la moyenne
       p = 2*p0 - taux_realise (causal), passee dans le harnais OOS pour montrer qu'elle
-      ne bat pas le plancher. Le sophisme du joueur, mesure et refute.
+      ne bat pas le plancher. Le mythe du numero en retard, mesure et refute.
 """
 
 import numpy as np

@@ -46,7 +46,7 @@ logistique** (sur les 5 features normalisées).
 **Lecture.** Les trois baselines sont **collées au plancher**. La constante l'atteint
 *pile* (elle prédit le vrai taux de base). La logistique est même très légèrement
 *pire* que la constante. Le **coefficient logistique sur `gap` ≈ 0** (+0,0017) : pas de
-sophisme du joueur, pas de main chaude — le modèle, libre d'exploiter le retard d'un
+mythe du numéro en retard, pas de mythe du numéro en avance — le modèle, libre d'exploiter le retard d'un
 numéro, choisit de l'ignorer. Le plus gros coefficient, `number_value` (+0,025), est le
 fantôme du léger penchant vers les gros numéros détecté en Phase 1 (T5, z≈3,2) ; il ne
 sert à rien (hit@6 < hasard). **Test apparié logistique vs constante : p = 0,14 →
@@ -152,7 +152,7 @@ indépendants, une même conclusion.
 
 ---
 
-## 2.5 — Cascade binaire (n-grammes) : le sophisme du joueur formalisé
+## 2.5 — Cascade binaire (n-grammes) : le mythe du numéro en retard formalisé
 
 Modèle proposé par Alex, construit honnêtement en **deux volets**. On représente
 l'historique de chaque numéro en bits (0 absent, 1 tiré) et on analyse les motifs de
@@ -184,7 +184,7 @@ on se trompe**. Le test apparié classe la cascade « pire » que le plancher.
 
 **Le point dur.** La convergence n'est pas une force de rappel : la loi des grands nombres
 **dilue la proportion** (le dénominateur grossit), elle ne **rembourse pas les compteurs**.
-Un déficit n'est jamais « dû ». C'est le sophisme du joueur, formalisé puis **réfuté sur
+Un déficit n'est jamais « dû ». C'est le mythe du numéro en retard, formalisé puis **réfuté sur
 les données** — un test d'aléa rigoureux et la démolition d'une stratégie de pari, dans un
 seul modèle.
 
@@ -193,7 +193,49 @@ seul modèle.
 
 ---
 
-## À venir
+## 2.6 — Synthèse : rien ne prédit le tirage
 
-- **2.6** Synthèse : l'échelle de modèles (constante → fréquences → logistique → MLP →
-  LSTM → cascade) converge toute vers le même plancher OOS.
+![Synthèse de la Phase 2](../figures/fig12_phase2_synthese.png)
+
+On réunit toute la Phase 2 sur un seul graphique. Tous les modèles sont évalués sur la
+**même période hors-échantillon** (tirages > 2020), avec la même log-loss propre, et
+rangés du plus simple au plus complexe. Plancher d'entropie de Bernoulli ≈ **0,3718** nat.
+
+**L'échelle de modèles, hors-échantillon (Figure 12a).** L'échelle est plate :
+
+| Modèle | Log-loss OOS | Écart au plancher |
+|---|---|---|
+| Constante 6/49 | 0,3718 | −0,0000 |
+| Fréquences | 0,3720 | +0,0002 |
+| Logistique | 0,3719 | +0,0001 |
+| MLP | 0,3721 | +0,0003 |
+| LSTM | 0,3754 | +0,0036 |
+| Cascade (n = 3) | 0,3723 | +0,0005 |
+| *plancher* | *0,3718* | — |
+
+De la constante au LSTM, **toutes les log-loss OOS se serrent sur le plancher** ; aucune
+ne passe en dessous. La seule à s'en écarter nettement — le LSTM (+0,0036) — le fait dans
+le **mauvais sens** : plus de capacité, mais une prédiction *pire*.
+
+**Le mirage in-sample (Figure 12b).** Les deux réseaux profonds peuvent être amenés à
+*sembler* compétents sur le train :
+
+| Réseau | Log-loss in-sample | Log-loss out-of-sample |
+|---|---|---|
+| MLP | 0,3719 | 0,3721 |
+| LSTM | 0,3659 | 0,3754 |
+
+In-sample, le LSTM descend jusqu'à **0,3659** (sous le plancher) : il **mémorise**. Mais
+cette compétence **s'évapore** hors-échantillon (0,3754, au-dessus du plancher), et l'écart
+ne cesse de se creuser au fil des epochs. C'est du **bruit mémorisé**, pas de la
+généralisation.
+
+> **Conclusion de la Phase 2.** Aucun modèle — constante, fréquences, logistique, réseau
+> de neurones maison ou LSTM — ne bat un simple pari 6/49 hors-échantillon. La seule
+> structure apprenable est le minuscule penchant statique vers les gros numéros (Phase 1),
+> jamais un timing, jamais une mémoire utile ; et la « compétence » in-sample des modèles
+> profonds est un mirage de sur-apprentissage. **Empiriquement, à travers six modèles et
+> deux paradigmes, le tirage du Lotto 6/49 est imprévisible.**
+
+*Artefacts : `figures/fig12_phase2_synthese.png` ; code `src/models/run_phase2_synthesis.py`,
+`src/models/plotting.py` (`make_synthesis_figure`).*

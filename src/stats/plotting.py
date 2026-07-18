@@ -283,8 +283,8 @@ def make_test3_figure(df, config=LOTTO_649, save_path="figures/fig04_test3_mainc
 
     sections = [
         ("Hypothèse",
-         "La « main chaude » prétend qu'un numéro venant de sortir plusieurs fois d'affilée est "
-         "« chaud » et a plus de chances de continuer. Sous l'hypothèse d'indépendance, au "
+         "Le « numéro en avance » prétend qu'un numéro venant de sortir plusieurs fois d'affilée est "
+         "lancé et a plus de chances de continuer. Sous l'hypothèse d'indépendance, au "
          f"contraire, P(sort | série de k) doit rester égale à {config.n_drawn}/{config.n_balls} "
          f"≈ {p0:.3f}, quelle que soit la longueur de la série."),
         ("Démarche",
@@ -298,8 +298,8 @@ def make_test3_figure(df, config=LOTTO_649, save_path="figures/fig04_test3_mainc
          "significative après Bonferroni. Les séries longues reposent sur très peu d'occasions "
          f"(n descend à {n_min}), de sorte que tout écart apparent relève du bruit."),
         ("Conclusion",
-         "Être « chaud » ne change rien : une série de réussites ne prédit pas la suivante. La "
-         "main chaude est, comme le sophisme du joueur, une illusion née de notre besoin de voir "
+         "Être « en avance » ne change rien : une série de réussites ne prédit pas la suivante. Ce "
+         "mythe est, comme celui du « numéro en retard », une illusion née de notre besoin de voir "
          "des motifs dans le hasard."),
     ]
     cap = (f"Figure 4 — P(un numéro sort | série de k apparitions consécutives), IC 95 %, "
@@ -309,7 +309,7 @@ def make_test3_figure(df, config=LOTTO_649, save_path="figures/fig04_test3_mainc
 
     with plt.rc_context({"font.family": "serif"}):
         fig = plt.figure(figsize=(8.5, 10.5))
-        fig.text(0.5, 0.975, "4.  Main chaude", fontsize=16, fontweight="bold",
+        fig.text(0.5, 0.975, "4.  Le numéro « en avance »", fontsize=16, fontweight="bold",
                  ha="center", va="top")
 
         y = 0.945
@@ -366,8 +366,8 @@ def make_test2_figure(df, config=LOTTO_649, save_path="figures/fig03_test2_gaps.
          f"d'espérance ≈ {summ['theoretical_mean']:.1f} tirages — un temps d'attente « sans mémoire »."),
         ("Démarche",
          f"On rassemble tous les écarts observés ({summ['n_gaps']}) et on les confronte à la loi "
-         "géométrique théorique (Figure 3a, test du χ²). On teste ensuite directement le sophisme "
-         "du joueur en estimant P(un numéro sort | il est absent depuis k tirages), avec des "
+         "géométrique théorique (Figure 3a, test du χ²). On teste ensuite directement le mythe du "
+         "« numéro en retard » en estimant P(un numéro sort | il est absent depuis k tirages), avec des "
          "intervalles de confiance à 95 % (Figure 3b)."),
         ("Résultats",
          f"Le gap moyen observé ({summ['mean_gap']:.2f}) coïncide avec l'attendu "
@@ -375,7 +375,7 @@ def make_test2_figure(df, config=LOTTO_649, save_path="figures/fig03_test2_gaps.
          f"(p = {p_geom:.2f}). Surtout, P(sort | âge) reste plat autour de {p0:.3f} : quel que "
          "soit l'âge, l'intervalle de confiance contient cette valeur."),
         ("Conclusion",
-         "Un numéro « en retard » n'a pas davantage de chances de sortir. Le sophisme du joueur "
+         "Un numéro « en retard » n'a pas davantage de chances de sortir. Le mythe du « numéro en retard » "
          "est empiriquement faux : l'attente passée ne porte aucune information sur le prochain tirage."),
     ]
     cap_a = "Figure 3a — Distribution des écarts entre apparitions (barres) vs loi géométrique théorique (points)."
@@ -393,7 +393,7 @@ def make_test2_figure(df, config=LOTTO_649, save_path="figures/fig03_test2_gaps.
 
     with plt.rc_context({"font.family": "serif"}):
         fig = plt.figure(figsize=(8.5, 12))
-        fig.text(0.5, 0.985, "3.  Écarts entre apparitions (sophisme du joueur)",
+        fig.text(0.5, 0.985, "3.  Écarts entre apparitions (numéro « en retard »)",
                  fontsize=15, fontweight="bold", ha="center", va="top")
 
         y = 0.955
@@ -476,7 +476,7 @@ def make_test1_figure(df, config=LOTTO_649, save_path="figures/fig02_test1_frequ
          f"le niveau attendu d'un processus uniforme. Le test ciblé détecterait un biais ≥ "
          f"{mdb:.0f} % sur un numéro."),
         ("Conclusion",
-         "Aucun numéro n'est « chaud » ni « froid » : les fréquences sont indiscernables du "
+         "Aucun numéro n'est « en avance » ni « en retard » : les fréquences sont indiscernables du "
          f"hasard. On échoue à rejeter l'uniformité, tout en pouvant exclure les biais grossiers "
          f"(≥ {mdb:.0f} %). Le « numéro chanceux » est une illusion statistique."),
     ]

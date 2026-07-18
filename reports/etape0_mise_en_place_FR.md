@@ -16,8 +16,8 @@
 - **Phase 0 — Chargement & validation** : loader CSV → données propres + rapport de validation.
 - **Phase 1 — Tests statistiques (le cœur)** : 6 tests, un à la fois
   1. Fréquences · binomiale · χ² d'uniformité · puissance
-  2. Gaps vs géométrique → sophisme du joueur
-  3. Main chaude (séries consécutives)
+  2. Gaps vs géométrique → mythe du numéro en retard
+  3. Le numéro « en avance » (séries consécutives)
   4. Indépendance (runs, ACF, Ljung-Box)
   5. Combinaisons (somme exacte, parité hypergéométrique, z-test de la moyenne)
   6. Investigation d'anomalie
@@ -27,7 +27,7 @@
 **Le fil rouge :** on ne cherche pas à *prédire* les numéros (impossible pour un
 tirage indépendant). On teste rigoureusement si l'historique est **distinguable
 d'un pur hasard uniforme** — et on quantifie à quel point on ne peut pas le
-distinguer. On démonte au passage le **sophisme du joueur** et la **main chaude**.
+distinguer. On démonte au passage le **mythe du numéro en retard** et la **mythe du numéro en avance**.
 
 ---
 

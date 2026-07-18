@@ -17,7 +17,7 @@
 |---|---|---|---|
 | T1 | « Y a-t-il des numéros chanceux ? » | binomiale, χ² | uniforme |
 | T2 | « Il est en retard, il est dû » | géométrique | faux |
-| T3 | « Il est chaud, il continue » | binomiale | faux |
+| T3 | « Il est en avance, il continue » | binomiale | faux |
 | T4 | « Il y a des cycles » | runs, ACF, Ljung-Box | bruit blanc |
 | T5 | « Certaines combinaisons sortent plus » | hypergéométrique, somme exacte, z | léger penchant |
 | T6 | L'anomalie de T5 est-elle exploitable ? | stabilité temporelle | non |
@@ -47,7 +47,7 @@ l'uniforme, et l'on exclut tout biais grossier. *(Figure 2.)*
 
 ---
 
-## Test 2 — Écarts entre apparitions (sophisme du joueur)
+## Test 2 — Écarts entre apparitions (mythe du numéro en retard)
 
 **Question.** Un numéro « en retard » est-il plus susceptible de sortir ?
 
@@ -60,13 +60,13 @@ n'est pas rejetée (χ² p = **0,63**). `P(sort | âge)` reste **plate autour de
 tous les intervalles de confiance contenant cette valeur, quel que soit l'âge.
 
 **Conclusion.** La propriété **sans mémoire** est vérifiée : être « en retard » ne
-change rien. Le sophisme du joueur est empiriquement faux. *(Figure 3.)*
+change rien. Le mythe du numéro en retard est empiriquement faux. *(Figure 3.)*
 
 ---
 
-## Test 3 — Main chaude
+## Test 3 — Le numéro « en avance »
 
-**Question.** Un numéro sorti plusieurs fois d'affilée est-il « chaud » ?
+**Question.** Un numéro sorti plusieurs fois d'affilée est-il « en avance » ?
 
 **Démarche.** Pour chaque longueur de série k (1 à 4), test binomial exact de
 `P(sort | série de k)` contre 6/49, avec IC 95 % et correction de Bonferroni.
@@ -75,8 +75,8 @@ change rien. Le sophisme du joueur est empiriquement faux. *(Figure 3.)*
 série de 4 monte à 0,189 — mais sur **n = 37** seulement, avec un IC [0,08 ; 0,35]
 qui contient 6/49 : du bruit. **Aucune** série n'est significative.
 
-**Conclusion.** Une série de réussites ne prédit pas la suivante. La main chaude est,
-comme le sophisme du joueur, une illusion. *(Figure 4.)*
+**Conclusion.** Une série de réussites ne prédit pas la suivante. Le mythe du numéro en avance est,
+comme le mythe du numéro en retard, une illusion. *(Figure 4.)*
 
 ---
 
@@ -144,8 +144,8 @@ numéros — est statistiquement réel uniquement grâce au très grand échanti
 **pratiquement nul et non exploitable**. Grâce à l'analyse de puissance, on peut de
 plus **exclure** tout biais grossier (≥ ~12 % par numéro).
 
-Les deux croyances populaires sont démontées sur données réelles : le **sophisme du
-joueur** (« il est dû ») et la **main chaude** (« il est en forme ») sont tous deux
+Les deux croyances populaires sont démontées sur données réelles : le **mythe du
+joueur** (« il est dû ») et la **mythe du numéro en avance** (« il est en avance ») sont tous deux
 contredits par la propriété sans mémoire et l'absence d'autocorrélation.
 
 **Verdict : le Lotto 6/49 est empiriquement indistinguable d'un pur hasard — et donc
@@ -159,7 +159,7 @@ modèles entraînés ne battent pas le plancher théorique hors échantillon.
 ```text
 src/stats/frequencies.py     # T1 : binomiale, χ², puissance
 src/stats/gaps.py            # T2 : gaps géométriques, P(sort|âge)
-src/stats/streaks.py         # T3 : main chaude
+src/stats/streaks.py         # T3 : mythe du numéro en avance
 src/stats/independence.py    # T4 : runs, ACF, Ljung-Box
 src/stats/combinations.py    # T5 : somme exacte, parité hypergéométrique, z-test
 src/stats/investigation.py   # T6 : stabilité temporelle

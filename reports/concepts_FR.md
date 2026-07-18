@@ -90,7 +90,7 @@ binomial exact vs asymptotique.
 **Intuition.** « Combien de temps à attendre ? » — l'autre face de la binomiale (temps
 d'attente au lieu de comptage).
 **Projet.** Test 2 : distribution des **gaps** entre deux sorties d'un numéro ; support
-de la démonstration du sophisme du joueur.
+de la démonstration du mythe du numéro en retard.
 **Approfondir.** **Propriété sans mémoire** `P(T>m+n | T>m)=P(T>n)` et sa preuve ;
 pourquoi elle réfute « il est dû ».
 **Prérequis →** 0.1, 1.1.
@@ -287,20 +287,20 @@ données** — affirmation directe sur `θ`.
 ### 4.1 T1 — Fréquences (binomiale · χ² · puissance) `(inter)`
 **Déf.** Test binomial exact par numéro + bande 95 %, χ² d'uniformité (p Monte-Carlo),
 analyse de puissance.
-**Projet.** Verdict : aucun numéro « chaud/froid » ; biais grossiers exclus.
+**Projet.** Verdict : aucun numéro « en avance/en retard » ; biais grossiers exclus.
 **Approfondir.** Ciblé vs omnibus ; correction sans remise ; biais minimal détectable.
 **Prérequis →** 1.1, 2.4, 2.6, 2.8.
 
-### 4.2 T2 — Gaps & sophisme du joueur `(inter)`
+### 4.2 T2 — Gaps & mythe du numéro en retard `(inter)`
 **Déf.** Distribution des écarts entre sorties vs géométrique ; `P(sort | âge)` plat
 autour de 6/49.
 **Projet.** Démolit « un numéro en retard est dû ».
 **Approfondir.** Sans mémoire ; estimation de `P(sort | âge)` et ses IC.
 **Prérequis →** 1.2, 7.1.
 
-### 4.3 T3 — Main chaude `(inter)`
+### 4.3 T3 — Le numéro « en avance » `(inter)`
 **Déf.** `P(sort | série de k apparitions)` testée par binomial exact + Bonferroni.
-**Projet.** Démolit « un numéro chaud continue ».
+**Projet.** Démolit « un numéro en avance continue ».
 **Approfondir.** Rareté des grands k (n petit → IC larges) ; lecture prudente du bruit.
 **Prérequis →** 1.1, 2.5, 7.2.
 
@@ -407,7 +407,7 @@ piège « significatif mais pire ».
 **Déf.** Modèle linéaire de `P(y=1)` via la fonction logistique ; coefficients
 interprétables.
 **Intuition.** Une frontière linéaire « molle » entre sortir et ne pas sortir.
-**Projet.** Baseline 3 ; le coefficient `gap` ≈ 0 réfute le sophisme du joueur.
+**Projet.** Baseline 3 ; le coefficient `gap` ≈ 0 réfute le mythe du numéro en retard.
 **Approfondir.** Vraisemblance, odds-ratios, régularisation ; lien avec l'entropie
 croisée.
 **Prérequis →** 5.4, algèbre linéaire de base.
@@ -479,7 +479,7 @@ l'anti-persistance n'a pas d'edge.
 **Déf.** La loi des grands nombres fait converger la **proportion** (dénominateur ↑),
 pas les **compteurs** : un déficit n'est jamais remboursé.
 **Intuition.** La moyenne se dilue, elle ne se corrige pas.
-**Projet.** Justification théorique de l'échec de 6.3 ; cœur du sophisme du joueur.
+**Projet.** Justification théorique de l'échec de 6.3 ; cœur du mythe du numéro en retard.
 **Approfondir.** LGN faible/forte ; martingales ; distinction écart absolu vs relatif.
 **Prérequis →** 0.4, 1.1.
 
@@ -487,15 +487,15 @@ pas les **compteurs** : un déficit n'est jamais remboursé.
 
 ## 7. Biais cognitifs démontés
 
-### 7.1 Sophisme du joueur `(base)`
+### 7.1 Mythe du numéro en retard `(base)`
 **Déf.** Croyance qu'un événement « en retard » devient plus probable.
 **Projet.** Réfuté par T2 (gaps), le coef `gap`≈0 (2.1), et **formalisé puis mesuré**
 en 2.5.
 **Approfondir.** Racine psychologique (représentativité) ; lien avec 6.4.
 **Prérequis →** 1.2, 6.4.
 
-### 7.2 Main chaude `(base)`
-**Déf.** Croyance qu'une série de succès se prolonge (« il est chaud »).
+### 7.2 Le numéro « en avance » `(base)`
+**Déf.** Croyance qu'une série de succès se prolonge (« il est lancé »).
 **Projet.** Réfutée par T3.
 **Approfondir.** Débat empirique (sport) ; pourquoi le lotto tranche net.
 **Prérequis →** 1.1.

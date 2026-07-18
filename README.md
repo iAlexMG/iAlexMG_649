@@ -8,9 +8,9 @@ rigoureusement si l'historique des tirages est distinguable d'un processus
 purement aléatoire, uniforme et indépendant** — et quantifier à quel point on ne
 peut pas le distinguer.
 
-Le projet démonte deux sophismes sur données réelles :
-- **Sophisme du joueur** : « le 49 est en retard, il est dû ».
-- **Main chaude** : « le 5 est sorti 4 fois, il est en forme ».
+Le projet démonte deux mythes sur données réelles :
+- **Mythe du numéro en retard** : « le 49 est en retard, il est dû ».
+- **Le numéro « en avance »** : « le 5 est sorti 4 fois, il est en avance ».
 
 Sous l'hypothèse d'indépendance, la probabilité qu'un numéro sorte au prochain
 tirage reste 6/49 ≈ 0.1224, quel que soit le passé. On le prouve empiriquement
@@ -23,8 +23,8 @@ Applied-statistics portfolio project. Goal: **not to predict** Lotto 6/49 number
 history is distinguishable from a purely random, uniform and independent process**
 — and quantify how strongly it is not.
 
-It debunks two fallacies on real data: the **gambler's fallacy** ("number 49 is
-overdue") and the **hot-hand fallacy** ("number 5 is hot"). Under independence,
+It debunks two fallacies on real data: the **overdue-number myth** ("number 49 is
+overdue") and the **hot-number myth** ("number 5 is hot"). Under independence,
 P(number drawn next | history) stays 6/49 ≈ 0.1224, regardless of the past.
 
 ## Data source / Source des données

@@ -71,8 +71,8 @@ def make_mlp_figure(df=None, save_path="figures/fig08_phase2_mlp.png",
          f"({CHANCE_HIT6:.3f})."),
         ("Conclusion",
          "Ajouter de la capacité ne crée aucun pouvoir prédictif quand il n'y a rien à apprendre : "
-         "le MLP rejoint le plancher et aucune feature — pas même le gap cher au sophisme du "
-         "joueur — ne l'aide. La complexité, à elle seule, ne bat pas le hasard."),
+         "le MLP rejoint le plancher et aucune feature — pas même le gap cher au mythe du "
+         "« numéro en retard » — ne l'aide. La complexité, à elle seule, ne bat pas le hasard."),
     ]
     cap_a = ("Figure 8a — Importance par permutation : hausse de la log-loss hors-échantillon "
              "lorsqu'on mélange chaque feature. Des barres proches de zéro signifient qu'aucune "
@@ -339,7 +339,7 @@ def make_cascade_figure(df=None, save_path="figures/fig11_phase2_cascade.png",
 
     sections = [
         ("Hypothèse",
-         "On formalise l'intuition du joueur : représenter l'historique de chaque numéro en bits "
+         "On formalise l'intuition du « numéro en retard » : représenter l'historique de chaque numéro en bits "
          "(0 absent, 1 tiré), puis analyser les motifs de longueur croissante. Sous l'hypothèse "
          "d'un tirage i.i.d., deux choses doivent tenir : les fréquences de motifs de n bits "
          "collent à leur valeur théorique, et la règle « un motif en déficit est dû » n'apporte "
@@ -356,7 +356,7 @@ def make_cascade_figure(df=None, save_path="figures/fig11_phase2_cascade.png",
          f"prédiction, la log-loss vaut le plancher à n = 1 ({ll[0]:.4f}) puis MONTE de façon "
          f"monotone jusqu'à {ll[-1]:.4f} : plus on applique la règle du déficit, plus on se trompe."),
         ("Conclusion",
-         "Le sophisme du joueur, formalisé puis exécuté, échoue sur les données : un motif « en "
+         "Le mythe du « numéro en retard », formalisé puis exécuté, échoue sur les données : un motif « en "
          "retard » n'est jamais dû. La convergence dilue la moyenne, elle ne rembourse pas les "
          "compteurs. Rigueur d'un test d'aléa et réfutation d'une stratégie de pari, dans un seul "
          "modèle."),
@@ -376,7 +376,7 @@ def make_cascade_figure(df=None, save_path="figures/fig11_phase2_cascade.png",
 
     with plt.rc_context({"font.family": "serif"}):
         fig = plt.figure(figsize=(8.5, 12))
-        fig.text(0.5, 0.985, "11.  Cascade binaire : le sophisme du joueur formalisé",
+        fig.text(0.5, 0.985, "11.  Cascade binaire : le « numéro en retard » formalisé",
                  fontsize=14, fontweight="bold", ha="center", va="top")
 
         y = 0.955
@@ -413,6 +413,131 @@ def make_cascade_figure(df=None, save_path="figures/fig11_phase2_cascade.png",
         ax_b.set_xlabel("Longueur n de la cascade (bits)", fontsize=10)
         ax_b.set_ylabel("Log-loss OOS (nats)", fontsize=10)
         ax_b.legend(loc="upper left", fontsize=8, framealpha=0.95)
+        style(ax_b)
+        cap_b_y = top_b - chart_h - CAP_GAP
+        fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
+                 fontsize=9, color="#444444", style="italic", va="top")
+
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+        plt.close(fig)
+    return save_path
+
+
+def make_synthesis_figure(ladder, mirage, save_path="figures/fig12_phase2_synthese.png"):
+    """Page 'manuel' de la Phase 2.6 : l'échelle complète de modèles converge vers le
+    plancher OOS (12a) + le mirage in-sample des réseaux profonds (12b).
+
+    Paramètres
+    ----------
+    ladder : liste de (nom, log_loss_oos) du plus simple au plus complexe
+             (constante → fréquences → logistique → MLP → LSTM → cascade).
+    mirage : liste de (nom, log_loss_in, log_loss_out) pour les réseaux (MLP, LSTM).
+    """
+    names = [n for n, _ in ladder]
+    lls = [v for _, v in ladder]
+    worst = max(lls)
+    best_net_in = min(m[1] for m in mirage)
+
+    sections = [
+        ("Hypothèse",
+         "Réunissons toute la Phase 2 sur un même graphique. Du modèle le plus pauvre (la "
+         f"constante 6/49) au plus riche (un LSTM récurrent), chaque cran ajoute de la capacité. "
+         "Sous l'hypothèse d'un tirage aléatoire, uniforme et indépendant, aucune de ces capacités "
+         "ne doit servir : tous les modèles doivent atterrir sur le même plancher d'entropie de "
+         f"Bernoulli (≈ {BERNOULLI_FLOOR:.3f} nat) hors-échantillon, quelle que soit leur "
+         "complexité."),
+        ("Démarche",
+         "On évalue chaque modèle sur la MÊME période hors-échantillon (tirages > 2020), avec la "
+         "même log-loss propre. On les range du plus simple au plus complexe (Figure 12a) et on "
+         "compare leur log-loss OOS au plancher. Pour les deux réseaux profonds, on confronte en "
+         "plus leur log-loss in-sample (sur le train, qu'ils peuvent mémoriser) à leur log-loss "
+         "out-of-sample (Figure 12b) : c'est le test du mirage."),
+        ("Résultats",
+         f"L'échelle est plate : du constant au LSTM, toutes les log-loss OOS se serrent sur le "
+         f"plancher {BERNOULLI_FLOOR:.4f} (la pire ne s'en écarte que de {worst - BERNOULLI_FLOOR:+.4f} "
+         f"nat, dans le mauvais sens). Aucun modèle ne passe sous la ligne rouge. Le mirage, lui, "
+         f"est net : in-sample, le réseau le plus mémorisant descend jusqu'à {best_net_in:.4f} "
+         "(sous le plancher), mais cette « compétence » s'évapore hors-échantillon où il rejoint, "
+         "voire dépasse, le plancher."),
+        ("Conclusion",
+         "Tout converge vers un seul verdict. La seule structure apprenable est le minuscule "
+         "penchant statique vers les gros numéros (Phase 1) ; jamais un timing, jamais une "
+         "mémoire utile. Ajouter de la puissance ne fait qu'amplifier l'illusion sur le passé "
+         "sans rien gagner sur l'avenir. Empiriquement, à travers six modèles et deux paradigmes, "
+         "le tirage du Lotto 6/49 est imprévisible."),
+    ]
+    cap_a = ("Figure 12a — Log-loss hors-échantillon de l'échelle complète de modèles, du plus "
+             "simple au plus complexe, comparée au plancher d'entropie (pointillé, axe zoomé). "
+             "Toutes les barres sont collées au plancher : la complexité n'achète aucune "
+             "prédiction.")
+    cap_b = ("Figure 12b — Le mirage du sur-apprentissage : log-loss in-sample vs out-of-sample "
+             "des réseaux profonds. In-sample, ils plongent sous le plancher (mémorisation) ; "
+             "hors-échantillon, la compétence disparaît.")
+
+    def style(ax):
+        ax.set_axisbelow(True); ax.grid(axis="y", color="0.9", linewidth=0.5)
+        ax.spines["top"].set_visible(False); ax.spines["right"].set_visible(False)
+        ax.tick_params(labelsize=8)
+
+    GAP_TT, GAP_SEC, LINE, CAP_GAP, chart_h = 0.018, 0.030, 0.014, 0.045, 0.165
+
+    with plt.rc_context({"font.family": "serif"}):
+        fig = plt.figure(figsize=(8.5, 12))
+        fig.text(0.5, 0.985, "12.  Synthèse : rien ne prédit le tirage", fontsize=15,
+                 fontweight="bold", ha="center", va="top")
+
+        y = 0.955
+        for head, body in sections:
+            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+            y -= GAP_TT
+            w = textwrap.fill(body, 96)
+            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+
+        # --- 12a : l'échelle de modèles OOS vs plancher (barres zoomées) ---
+        top_a = y - 0.010
+        ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
+        ax_a.bar(names, lls, color="#4a6f8a", edgecolor="white", width=0.6, zorder=3)
+        ax_a.axhline(BERNOULLI_FLOOR, color="crimson", linestyle="--", linewidth=1.2,
+                     zorder=4, label=f"Plancher ≈ {BERNOULLI_FLOOR:.4f}")
+        lo = min(lls + [BERNOULLI_FLOOR]); hi = max(lls + [BERNOULLI_FLOOR])
+        pad = (hi - lo) * 0.6 + 1e-4
+        ax_a.set_ylim(lo - pad, hi + pad)               # zoom : voir les écarts infimes
+        for i, v in enumerate(lls):
+            ax_a.annotate(f"{v:.4f}", (i, v), textcoords="offset points",
+                          xytext=(0, 3), ha="center", fontsize=7.5, color="0.3")
+        ax_a.set_ylabel("Log-loss OOS (nats)", fontsize=10)
+        ax_a.set_xticklabels(names, rotation=20, ha="right", fontsize=8.5)
+        ax_a.legend(loc="upper left", fontsize=8, framealpha=0.95)
+        style(ax_a)
+        cap_a_y = top_a - chart_h - CAP_GAP - 0.02
+        fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
+                 fontsize=9, color="#444444", style="italic", va="top")
+
+        # --- 12b : le mirage in-sample vs out-of-sample (barres groupées) ---
+        top_b = cap_a_y - 0.055
+        ax_b = fig.add_axes([0.16, top_b - chart_h, 0.72, chart_h])
+        labels = [m[0] for m in mirage]
+        x = np.arange(len(labels)); bw = 0.36
+        ins = [m[1] for m in mirage]; outs = [m[2] for m in mirage]
+        ax_b.bar(x - bw / 2, ins, bw, color="#4a6f8a", edgecolor="white",
+                 zorder=3, label="In-sample (train)")
+        ax_b.bar(x + bw / 2, outs, bw, color="#d9822b", edgecolor="white",
+                 zorder=3, label="Out-of-sample (test)")
+        ax_b.axhline(BERNOULLI_FLOOR, color="crimson", linestyle="--", linewidth=1.2,
+                     zorder=4, label=f"Plancher ≈ {BERNOULLI_FLOOR:.4f}")
+        allv = ins + outs + [BERNOULLI_FLOOR]
+        lo2, hi2 = min(allv), max(allv); pad2 = (hi2 - lo2) * 0.4 + 1e-4
+        ax_b.set_ylim(lo2 - pad2, hi2 + pad2)
+        for xi, v in zip(x - bw / 2, ins):
+            ax_b.annotate(f"{v:.4f}", (xi, v), textcoords="offset points",
+                          xytext=(0, 3), ha="center", fontsize=7.5, color="0.3")
+        for xi, v in zip(x + bw / 2, outs):
+            ax_b.annotate(f"{v:.4f}", (xi, v), textcoords="offset points",
+                          xytext=(0, 3), ha="center", fontsize=7.5, color="0.3")
+        ax_b.set_xticks(x); ax_b.set_xticklabels(labels, fontsize=9)
+        ax_b.set_ylabel("Log-loss (nats)", fontsize=10)
+        ax_b.legend(loc="upper right", fontsize=8, framealpha=0.95)
         style(ax_b)
         cap_b_y = top_b - chart_h - CAP_GAP
         fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
