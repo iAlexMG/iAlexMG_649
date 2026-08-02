@@ -16,10 +16,36 @@ from src.stats.investigation import mean_number_by_period
 
 MAIN_COLS = ["n1", "n2", "n3", "n4", "n5", "n6"]
 
+# --------------------------------------------------------------------------
+# Deux modes de rendu pour chaque figure :
+#   chart_only=False  -> planche « manuel » : titre + Hypothèse/Démarche/
+#                        Résultats/Conclusion + graphique(s) (l'ancien PNG,
+#                        conservé pour les rapports/PDF).
+#   chart_only=True   -> GRAPHIQUE(S) SEUL(S) pour le site : le texte vit
+#                        désormais dans la page (data/projets), plus dans
+#                        l'image. Un court libellé italique coiffe chaque
+#                        graphique (repère « a »/« b » du récit). La mise en
+#                        page passe par subplots + tight_layout : aucune
+#                        coordonnée fragile à régler.
+# Le calcul et le tracé des graphiques sont STRICTEMENT identiques dans les
+# deux modes ; seuls l'ossature de la figure et l'emplacement des légendes
+# changent.
+# --------------------------------------------------------------------------
+
+# Tailles des figures « graphique seul » (pouces) : une colonne pour un seul
+# graphique, deux rangées pour une paire a/b.
+_CO_SIZE_1 = (7.6, 5.2)
+_CO_SIZE_2 = (7.4, 8.6)
+
+
+def _legende_chart_only(ax, texte, largeur=88):
+    """Coiffe un graphique d'un court libellé italique (mode graphique seul)."""
+    ax.set_title(textwrap.fill(texte, largeur), fontsize=8.5, loc="left",
+                 style="italic", color="#555555", pad=6)
 
 
 def make_test6_figure(df, config=LOTTO_649, save_path="figures/fig07_test6_investigation.png",
-                      period_years=5):
+                      period_years=5, chart_only=False):
     """Page 'manuel' du Test 6 : stabilite temporelle du penchant (numero moyen par periode)."""
 
     theo = (config.n_balls + 1) / 2                      # = 25.0
@@ -57,20 +83,24 @@ def make_test6_figure(df, config=LOTTO_649, save_path="figures/fig07_test6_inves
     GAP_TT, GAP_SEC, LINE = 0.018, 0.030, 0.014
 
     with plt.rc_context({"font.family": "serif"}):
-        fig = plt.figure(figsize=(8.5, 10.5))
-        fig.text(0.5, 0.975, "7.  Investigation de l'anomalie", fontsize=15,
-                 fontweight="bold", ha="center", va="top")
+        if chart_only:
+            fig, ax = plt.subplots(figsize=_CO_SIZE_1)
+        else:
+            fig = plt.figure(figsize=(8.5, 10.5))
+            fig.text(0.5, 0.975, "7.  Investigation de l'anomalie", fontsize=15,
+                     fontweight="bold", ha="center", va="top")
 
-        y = 0.945
-        for head, body in sections:
-            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
-            y -= GAP_TT
-            w = textwrap.fill(body, 96)
-            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
-            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+            y = 0.945
+            for head, body in sections:
+                fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+                y -= GAP_TT
+                w = textwrap.fill(body, 96)
+                fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+                y -= LINE * (w.count("\n") + 1) + GAP_SEC
 
-        top = y - 0.01
-        ax = fig.add_axes([0.12, 0.17, 0.78, top - 0.17])
+            top = y - 0.01
+            ax = fig.add_axes([0.12, 0.17, 0.78, top - 0.17])
+
         yerr = [tab["mean_number"] - tab["ci_low"], tab["ci_high"] - tab["mean_number"]]
         ax.errorbar(tab["period"], tab["mean_number"], yerr=yerr, fmt="o", color="#4a6f8a",
                     markersize=5, capsize=4, linewidth=1, label="Numéro moyen ± IC 95 %")
@@ -81,14 +111,19 @@ def make_test6_figure(df, config=LOTTO_649, save_path="figures/fig07_test6_inves
         ax.set_axisbelow(True); ax.grid(axis="y", color="0.9", linewidth=0.5)
         ax.spines["top"].set_visible(False); ax.spines["right"].set_visible(False)
 
-        fig.text(0.12, 0.17 - 0.065, textwrap.fill(cap, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax, cap)
+            fig.tight_layout()
+        else:
+            fig.text(0.12, 0.17 - 0.065, textwrap.fill(cap, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         fig.savefig(save_path, dpi=200, bbox_inches="tight")
         plt.close(fig)
     return save_path
 
-def make_test5_figure(df, config=LOTTO_649, save_path="figures/fig06_test5_combinaisons.png"):
+def make_test5_figure(df, config=LOTTO_649, save_path="figures/fig06_test5_combinaisons.png",
+                      chart_only=False):
     """Page 'manuel' du Test 5 : somme (exacte) + parite (hypergeometrique) + z-test moyenne."""
 
     sums, pmf = exact_sum_distribution(config)
@@ -142,21 +177,25 @@ def make_test5_figure(df, config=LOTTO_649, save_path="figures/fig06_test5_combi
     GAP_TT, GAP_SEC, LINE, CAP_GAP, chart_h = 0.018, 0.030, 0.014, 0.045, 0.165
 
     with plt.rc_context({"font.family": "serif"}):
-        fig = plt.figure(figsize=(8.5, 12))
-        fig.text(0.5, 0.985, "6.  Propriétés des combinaisons", fontsize=15,
-                 fontweight="bold", ha="center", va="top")
+        if chart_only:
+            fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=_CO_SIZE_2)
+        else:
+            fig = plt.figure(figsize=(8.5, 12))
+            fig.text(0.5, 0.985, "6.  Propriétés des combinaisons", fontsize=15,
+                     fontweight="bold", ha="center", va="top")
 
-        y = 0.955
-        for head, body in sections:
-            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
-            y -= GAP_TT
-            w = textwrap.fill(body, 96)
-            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
-            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+            y = 0.955
+            for head, body in sections:
+                fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+                y -= GAP_TT
+                w = textwrap.fill(body, 96)
+                fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+                y -= LINE * (w.count("\n") + 1) + GAP_SEC
 
-        # 6a : somme
-        top_a = y - 0.010
-        ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
+            # 6a : somme
+            top_a = y - 0.010
+            ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
+
         ax_a.bar(sums, obs_prop, color="#4a6f8a", width=1.0, label="Observé")
         ax_a.plot(sums, pmf, color="crimson", linewidth=1.2, label="Exact")
         ax_a.axvline(z["theo_mean_sum"], color="black", linestyle=":", linewidth=1, label="Moyenne théo. (150)")
@@ -165,20 +204,28 @@ def make_test5_figure(df, config=LOTTO_649, save_path="figures/fig06_test5_combi
         ax_a.set_xlabel("Somme des 6 numéros", fontsize=10); ax_a.set_ylabel("Proportion", fontsize=10)
         ax_a.legend(loc="upper right", fontsize=7.5, framealpha=0.95)
         style(ax_a)
-        cap_a_y = top_a - chart_h - CAP_GAP
-        fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100), fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax_a, cap_a)
+        else:
+            cap_a_y = top_a - chart_h - CAP_GAP
+            fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100), fontsize=9, color="#444444", style="italic", va="top")
 
         # 6b : parite
-        top_b = cap_a_y - 0.055
-        ax_b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
+        if not chart_only:
+            top_b = cap_a_y - 0.055
+            ax_b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
         ax_b.bar(ks, par_prop, color="#4a6f8a", width=0.6, label="Observé")
         ax_b.plot(ks, par_pmf, "o", color="crimson", markersize=6, label="Hypergéométrique")
         ax_b.set_xticks(ks)
         ax_b.set_xlabel("Nombre de numéros pairs (sur 6)", fontsize=10); ax_b.set_ylabel("Proportion", fontsize=10)
         ax_b.legend(loc="upper right", fontsize=8, framealpha=0.95)
         style(ax_b)
-        cap_b_y = top_b - chart_h - CAP_GAP
-        fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100), fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax_b, cap_b)
+            fig.tight_layout()
+        else:
+            cap_b_y = top_b - chart_h - CAP_GAP
+            fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100), fontsize=9, color="#444444", style="italic", va="top")
 
         fig.savefig(save_path, dpi=200, bbox_inches="tight")
         plt.close(fig)
@@ -186,7 +233,7 @@ def make_test5_figure(df, config=LOTTO_649, save_path="figures/fig06_test5_combi
 
 
 def make_test4_figure(df, config=LOTTO_649, save_path="figures/fig05_test4_independance.png",
-                      nlags=40, lb_lags=20):
+                      nlags=40, lb_lags=20, chart_only=False):
     """Page 'manuel' du Test 4 : correlogrammes (somme, parite) + runs + Ljung-Box."""
 
     s_sum, s_par = derived_series(df)
@@ -241,38 +288,50 @@ def make_test4_figure(df, config=LOTTO_649, save_path="figures/fig05_test4_indep
     GAP_TT, GAP_SEC, LINE, CAP_GAP, chart_h = 0.018, 0.030, 0.014, 0.045, 0.165
 
     with plt.rc_context({"font.family": "serif"}):
-        fig = plt.figure(figsize=(8.5, 12))
-        fig.text(0.5, 0.985, "5.  Indépendance temporelle", fontsize=16,
-                 fontweight="bold", ha="center", va="top")
+        if chart_only:
+            fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=_CO_SIZE_2)
+        else:
+            fig = plt.figure(figsize=(8.5, 12))
+            fig.text(0.5, 0.985, "5.  Indépendance temporelle", fontsize=16,
+                     fontweight="bold", ha="center", va="top")
 
-        y = 0.955
-        for head, body in sections:
-            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
-            y -= GAP_TT
-            w = textwrap.fill(body, 96)
-            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
-            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+            y = 0.955
+            for head, body in sections:
+                fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+                y -= GAP_TT
+                w = textwrap.fill(body, 96)
+                fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+                y -= LINE * (w.count("\n") + 1) + GAP_SEC
 
-        top_a = y - 0.010
-        ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
+            top_a = y - 0.010
+            ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
+
         stem_acf(ax_a, acf_sum)
-        cap_a_y = top_a - chart_h - CAP_GAP
-        fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax_a, cap_a)
+        else:
+            cap_a_y = top_a - chart_h - CAP_GAP
+            fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
-        top_b = cap_a_y - 0.055
-        ax_b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
+        if not chart_only:
+            top_b = cap_a_y - 0.055
+            ax_b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
         stem_acf(ax_b, acf_par)
-        cap_b_y = top_b - chart_h - CAP_GAP
-        fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax_b, cap_b)
+            fig.tight_layout()
+        else:
+            cap_b_y = top_b - chart_h - CAP_GAP
+            fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         fig.savefig(save_path, dpi=200, bbox_inches="tight")
         plt.close(fig)
     return save_path
 
 def make_test3_figure(df, config=LOTTO_649, save_path="figures/fig04_test3_mainchaude.png",
-                      max_k=4):
+                      max_k=4, chart_only=False):
     """Page 'manuel' du Test 3 : P(sort | serie de k) vs 6/49."""
 
     p0 = config.single_draw_probability
@@ -308,20 +367,24 @@ def make_test3_figure(df, config=LOTTO_649, save_path="figures/fig04_test3_mainc
     GAP_TT, GAP_SEC, LINE = 0.018, 0.030, 0.014
 
     with plt.rc_context({"font.family": "serif"}):
-        fig = plt.figure(figsize=(8.5, 10.5))
-        fig.text(0.5, 0.975, "4.  Le numéro « en avance »", fontsize=16, fontweight="bold",
-                 ha="center", va="top")
+        if chart_only:
+            fig, ax = plt.subplots(figsize=_CO_SIZE_1)
+        else:
+            fig = plt.figure(figsize=(8.5, 10.5))
+            fig.text(0.5, 0.975, "4.  Le numéro « en avance »", fontsize=16, fontweight="bold",
+                     ha="center", va="top")
 
-        y = 0.945
-        for head, body in sections:
-            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
-            y -= GAP_TT
-            w = textwrap.fill(body, 96)
-            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
-            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+            y = 0.945
+            for head, body in sections:
+                fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+                y -= GAP_TT
+                w = textwrap.fill(body, 96)
+                fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+                y -= LINE * (w.count("\n") + 1) + GAP_SEC
 
-        top = y - 0.01
-        ax = fig.add_axes([0.12, 0.17, 0.78, top - 0.17])
+            top = y - 0.01
+            ax = fig.add_axes([0.12, 0.17, 0.78, top - 0.17])
+
         yerr = [r["p_sort"] - r["ci_low"], r["ci_high"] - r["p_sort"]]
         ax.errorbar(r["streak"], r["p_sort"], yerr=yerr, fmt="o", color="#4a6f8a",
                     markersize=6, capsize=4, linewidth=1, label="P(sort | série) ± IC 95 %")
@@ -342,15 +405,19 @@ def make_test3_figure(df, config=LOTTO_649, save_path="figures/fig04_test3_mainc
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
 
-        fig.text(0.12, 0.17 - 0.065, textwrap.fill(cap, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax, cap)
+            fig.tight_layout()
+        else:
+            fig.text(0.12, 0.17 - 0.065, textwrap.fill(cap, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         fig.savefig(save_path, dpi=200, bbox_inches="tight")
         plt.close(fig)
     return save_path
 
 def make_test2_figure(df, config=LOTTO_649, save_path="figures/fig03_test2_gaps.png",
-                      k_max=30, age_max=30):
+                      k_max=30, age_max=30, chart_only=False):
     """Page 'manuel' du Test 2 : distribution des gaps vs geometrique + P(sort | age)."""
 
     p0 = config.single_draw_probability
@@ -392,37 +459,46 @@ def make_test2_figure(df, config=LOTTO_649, save_path="figures/fig03_test2_gaps.
     GAP_TT, GAP_SEC, LINE, CAP_GAP, chart_h = 0.018, 0.030, 0.014, 0.045, 0.165
 
     with plt.rc_context({"font.family": "serif"}):
-        fig = plt.figure(figsize=(8.5, 12))
-        fig.text(0.5, 0.985, "3.  Écarts entre apparitions (numéro « en retard »)",
-                 fontsize=15, fontweight="bold", ha="center", va="top")
+        if chart_only:
+            fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=_CO_SIZE_2)
+        else:
+            fig = plt.figure(figsize=(8.5, 12))
+            fig.text(0.5, 0.985, "3.  Écarts entre apparitions (numéro « en retard »)",
+                     fontsize=15, fontweight="bold", ha="center", va="top")
 
-        y = 0.955
-        for head, body in sections:
-            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
-            y -= GAP_TT
-            w = textwrap.fill(body, 96)
-            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
-            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+            y = 0.955
+            for head, body in sections:
+                fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+                y -= GAP_TT
+                w = textwrap.fill(body, 96)
+                fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+                y -= LINE * (w.count("\n") + 1) + GAP_SEC
+
+            # --- Figure 3a : distribution des gaps vs geometrique ---
+            top_a = y - 0.010
+            ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
 
         # --- Figure 3a : distribution des gaps vs geometrique ---
         ks = np.arange(1, k_max + 1)
         obs_prop = np.bincount(gaps, minlength=k_max + 1)[1:k_max + 1] / len(gaps)
         geo = (1 - p0) ** (ks - 1) * p0
-        top_a = y - 0.010
-        ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
         ax_a.bar(ks, obs_prop, color="#4a6f8a", edgecolor="white", linewidth=0.3, label="Observé")
         ax_a.plot(ks, geo, "o-", color="crimson", markersize=3, linewidth=1, label="Géométrique")
         ax_a.set_xlabel("Écart (nb de tirages)", fontsize=10)
         ax_a.set_ylabel("Proportion", fontsize=10)
         ax_a.legend(loc="upper right", fontsize=8, framealpha=0.95)
         style(ax_a)
-        cap_a_y = top_a - chart_h - CAP_GAP
-        fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax_a, cap_a)
+        else:
+            cap_a_y = top_a - chart_h - CAP_GAP
+            fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         # --- Figure 3b : P(sort | age) ---
-        top_b = cap_a_y - 0.055
-        ax_b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
+        if not chart_only:
+            top_b = cap_a_y - 0.055
+            ax_b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
         yerr = [page["p_sort"] - page["ci_low"], page["ci_high"] - page["p_sort"]]
         ax_b.errorbar(page["age"], page["p_sort"], yerr=yerr, fmt="o", color="#4a6f8a",
                       markersize=3, capsize=2, linewidth=0.8, label="P(sort | âge) ± IC 95 %")
@@ -433,16 +509,21 @@ def make_test2_figure(df, config=LOTTO_649, save_path="figures/fig03_test2_gaps.
         ax_b.set_ylabel("P(sort)", fontsize=10)
         ax_b.legend(loc="upper right", fontsize=8, framealpha=0.95)
         style(ax_b)
-        cap_b_y = top_b - chart_h - CAP_GAP
-        fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax_b, cap_b)
+            fig.tight_layout()
+        else:
+            cap_b_y = top_b - chart_h - CAP_GAP
+            fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         fig.savefig(save_path, dpi=200, bbox_inches="tight")
         plt.close(fig)
     return save_path
 
 
-def make_test1_figure(df, config=LOTTO_649, save_path="figures/fig02_test1_frequences.png"):
+def make_test1_figure(df, config=LOTTO_649, save_path="figures/fig02_test1_frequences.png",
+                      chart_only=False):
     """Page 'manuel' du Test 1 : frequences par numero + bande 95 % + chi2/puissance."""
 
     N = len(df)
@@ -489,20 +570,24 @@ def make_test1_figure(df, config=LOTTO_649, save_path="figures/fig02_test1_frequ
     GAP_TT, GAP_SEC, LINE = 0.018, 0.030, 0.014
 
     with plt.rc_context({"font.family": "serif"}):
-        fig = plt.figure(figsize=(8.5, 11))
-        fig.text(0.5, 0.975, "2.  Fréquences des numéros",
-                 fontsize=16, fontweight="bold", ha="center", va="top")
+        if chart_only:
+            fig, ax = plt.subplots(figsize=_CO_SIZE_1)
+        else:
+            fig = plt.figure(figsize=(8.5, 11))
+            fig.text(0.5, 0.975, "2.  Fréquences des numéros",
+                     fontsize=16, fontweight="bold", ha="center", va="top")
 
-        y = 0.945
-        for head, body in sections:
-            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
-            y -= GAP_TT
-            w = textwrap.fill(body, 96)
-            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
-            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+            y = 0.945
+            for head, body in sections:
+                fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+                y -= GAP_TT
+                w = textwrap.fill(body, 96)
+                fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+                y -= LINE * (w.count("\n") + 1) + GAP_SEC
 
-        top = y - 0.01
-        ax = fig.add_axes([0.10, 0.17, 0.82, top - 0.17])
+            top = y - 0.01
+            ax = fig.add_axes([0.10, 0.17, 0.82, top - 0.17])
+
         ax.axhspan(low, high, color="0.85", zorder=0, label="Bande 95 %")          # bande
         ax.bar(counts.index, counts.values, color=colors, edgecolor="white", linewidth=0.3)
         ax.axhline(E, color="black", linestyle="--", linewidth=1, label=f"E ≈ {E:.0f}")
@@ -516,8 +601,12 @@ def make_test1_figure(df, config=LOTTO_649, save_path="figures/fig02_test1_frequ
         ax.spines["right"].set_visible(False)
         ax.margins(x=0.01)
 
-        fig.text(0.10, 0.17 - 0.06, textwrap.fill(cap, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax, cap)
+            fig.tight_layout()
+        else:
+            fig.text(0.10, 0.17 - 0.06, textwrap.fill(cap, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         fig.savefig(save_path, dpi=200, bbox_inches="tight")
         plt.close(fig)
@@ -526,7 +615,7 @@ def make_test1_figure(df, config=LOTTO_649, save_path="figures/fig02_test1_frequ
 
 
 def make_validation_figure(df, kaggle_year_counts=None, config=LOTTO_649,
-                           save_path="figures/fig01_validation_donnees.png"):
+                           save_path="figures/fig01_validation_donnees.png", chart_only=False):
     """Page 'manuel' : sous-sections + comparaison de sources (1a) + couverture des valeurs (1b)."""
 
     v = validate_draws(df, config)
@@ -581,23 +670,28 @@ def make_validation_figure(df, kaggle_year_counts=None, config=LOTTO_649,
     CAP_GAP = 0.045     # axe X -> legende de figure
 
     with plt.rc_context({"font.family": "serif"}):
-        fig = plt.figure(figsize=(8.5, 12.5))
-        fig.text(0.5, 0.985, "1.  Validation des données",
-                 fontsize=16, fontweight="bold", ha="center", va="top")
+        if chart_only:
+            fig, (ax_1a, ax_1b) = plt.subplots(2, 1, figsize=_CO_SIZE_2)
+        else:
+            fig = plt.figure(figsize=(8.5, 12.5))
+            fig.text(0.5, 0.985, "1.  Validation des données",
+                     fontsize=16, fontweight="bold", ha="center", va="top")
 
-        y = 0.955
-        for head, body in sections:
-            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
-            y -= GAP_TT
-            w = textwrap.fill(body, 96)
-            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
-            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+            y = 0.955
+            for head, body in sections:
+                fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+                y -= GAP_TT
+                w = textwrap.fill(body, 96)
+                fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+                y -= LINE * (w.count("\n") + 1) + GAP_SEC
 
-        chart_h = 0.155
+            chart_h = 0.155
 
-        # --- Figure 1a (HAUT) : comparaison officiel vs Kaggle ---
-        top_a = y - 0.010
-        ax_1a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
+            # --- Figure 1a (HAUT) : comparaison officiel vs Kaggle ---
+            top_a = y - 0.010
+            ax_1a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
+
+        # --- Figure 1a : comparaison officiel vs Kaggle ---
         ax_1a.bar(counts_year.index, counts_year.values, color="#4a6f8a",
                   edgecolor="white", linewidth=0.4, label="Officiel (Loto-Québec)")
         if kaggle_year_counts is not None:
@@ -610,23 +704,30 @@ def make_validation_figure(df, kaggle_year_counts=None, config=LOTTO_649,
         ax_1a.legend(loc="center", fontsize=8, framealpha=0.95, edgecolor="0.7")
         style(ax_1a)
         ax_1a.margins(x=0.01)
-        cap_1a_y = top_a - chart_h - CAP_GAP
-        fig.text(0.12, cap_1a_y, textwrap.fill(cap_1a, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax_1a, cap_1a)
+        else:
+            cap_1a_y = top_a - chart_h - CAP_GAP
+            fig.text(0.12, cap_1a_y, textwrap.fill(cap_1a, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         # --- Figure 1b (BAS) : couverture des valeurs (officiel) ---
-        top_b = cap_1a_y - 0.055
-        ax_1b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
+        if not chart_only:
+            top_b = cap_1a_y - 0.055
+            ax_1b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
         ax_1b.bar(balls, ball_counts, color="#4a6f8a", edgecolor="white", linewidth=0.3)
         ax_1b.set_xticks([1, 10, 20, 30, 40, config.n_balls])
         ax_1b.set_xlabel("Numéro", fontsize=10)
         ax_1b.set_ylabel("Apparitions", fontsize=10)
         style(ax_1b)
-        cap_1b_y = top_b - chart_h - CAP_GAP
-        fig.text(0.12, cap_1b_y, textwrap.fill(cap_1b, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax_1b, cap_1b)
+            fig.tight_layout()
+        else:
+            cap_1b_y = top_b - chart_h - CAP_GAP
+            fig.text(0.12, cap_1b_y, textwrap.fill(cap_1b, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         fig.savefig(save_path, dpi=200, bbox_inches="tight")
         plt.close(fig)
     return save_path
-

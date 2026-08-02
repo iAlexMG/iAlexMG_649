@@ -11,10 +11,6 @@ from src.models.baselines import FEATURES, predict_constant
 from src.models.evaluation import (
     temporal_split, log_loss, hit_at_6, BERNOULLI_FLOOR, CHANCE_HIT6,
 )
-from src.models.mlp import train_mlp, predict_proba, permutation_importance
-
-from src.features.sequences import build_sequences, split_sequences
-from src.models.lstm import train_lstm
 
 from src.models.bayesian import posterior_params
 from src.config import LOTTO_649
@@ -22,13 +18,33 @@ from src.config import LOTTO_649
 from src.models.cascade import cascade_predict, ngram_diagnostic, _ngram_X2
 from src.features.build import draws_to_multihot
 
+# Les imports torch (mlp, lstm, séquences) sont FAITS DANS les fonctions qui en
+# ont besoin (make_mlp_figure, make_lstm_figure) : ainsi ce module s'importe sans
+# torch, et les figures numpy (bayésienne, cascade) se régénèrent même sans lui.
 
+# --------------------------------------------------------------------------
+# Deux modes de rendu (voir src/stats/plotting.py pour le détail) :
+#   chart_only=False  -> planche « manuel » (titre + texte + graphiques).
+#   chart_only=True   -> GRAPHIQUE(S) SEUL(S) pour le site ; le texte vit dans
+#                        la page. subplots + tight_layout, aucune coordonnée
+#                        fragile. Calcul et tracé strictement identiques.
+# --------------------------------------------------------------------------
+
+_CO_SIZE_1 = (7.6, 5.2)
+_CO_SIZE_2 = (7.4, 8.6)
+
+
+def _legende_chart_only(ax, texte, largeur=88):
+    """Coiffe un graphique d'un court libellé italique (mode graphique seul)."""
+    ax.set_title(textwrap.fill(texte, largeur), fontsize=8.5, loc="left",
+                 style="italic", color="#555555", pad=6)
 
 
 def make_mlp_figure(df=None, save_path="figures/fig08_phase2_mlp.png",
-                    cutoff_year=2020, seed=0):
+                    cutoff_year=2020, seed=0, chart_only=False):
     """Page 'manuel' de la Phase 2.2 : importance par permutation (8a) + log-loss
     in-sample/out-of-sample vs plancher (8b)."""
+    from src.models.mlp import train_mlp, predict_proba, permutation_importance
 
     # --- pipeline (identique a src/models/mlp.py) ---
     panel = build_panel(df)
@@ -88,34 +104,43 @@ def make_mlp_figure(df=None, save_path="figures/fig08_phase2_mlp.png",
     GAP_TT, GAP_SEC, LINE, CAP_GAP, chart_h = 0.018, 0.030, 0.014, 0.045, 0.165
 
     with plt.rc_context({"font.family": "serif"}):
-        fig = plt.figure(figsize=(8.5, 12))
-        fig.text(0.5, 0.985, "8.  MLP & importance par permutation", fontsize=15,
-                 fontweight="bold", ha="center", va="top")
+        if chart_only:
+            fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=_CO_SIZE_2)
+        else:
+            fig = plt.figure(figsize=(8.5, 12))
+            fig.text(0.5, 0.985, "8.  MLP & importance par permutation", fontsize=15,
+                     fontweight="bold", ha="center", va="top")
 
-        y = 0.955
-        for head, body in sections:
-            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
-            y -= GAP_TT
-            w = textwrap.fill(body, 96)
-            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
-            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+            y = 0.955
+            for head, body in sections:
+                fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+                y -= GAP_TT
+                w = textwrap.fill(body, 96)
+                fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+                y -= LINE * (w.count("\n") + 1) + GAP_SEC
+
+            # --- 8a : importance par permutation (barh) ---
+            top_a = y - 0.010
+            ax_a = fig.add_axes([0.16, top_a - chart_h, 0.74, chart_h])
 
         # --- 8a : importance par permutation (barh) ---
-        top_a = y - 0.010
-        ax_a = fig.add_axes([0.16, top_a - chart_h, 0.74, chart_h])
         ax_a.barh(feats, vals, color="#4a6f8a", edgecolor="white", height=0.6)
         ax_a.axvline(0, color="crimson", linestyle="--", linewidth=1.1)
         m = max(abs(min(vals)), abs(max(vals)), 1e-4) * 1.4
         ax_a.set_xlim(-m, m)
         ax_a.set_xlabel("Hausse de log-loss OOS (dégradation)", fontsize=10)
         style(ax_a)
-        cap_a_y = top_a - chart_h - CAP_GAP
-        fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax_a, cap_a)
+        else:
+            cap_a_y = top_a - chart_h - CAP_GAP
+            fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         # --- 8b : log-loss in/out vs plancher (barres zoomees) ---
-        top_b = cap_a_y - 0.055
-        ax_b = fig.add_axes([0.16, top_b - chart_h, 0.74, chart_h])
+        if not chart_only:
+            top_b = cap_a_y - 0.055
+            ax_b = fig.add_axes([0.16, top_b - chart_h, 0.74, chart_h])
         labels = ["MLP\nin-sample", "MLP\nout-of-sample", "Constante\n6/49"]
         bars = [ll_in, ll_out, ll_const]
         ax_b.bar(labels, bars, color="#4a6f8a", edgecolor="white", width=0.6, zorder=3)
@@ -133,9 +158,13 @@ def make_mlp_figure(df=None, save_path="figures/fig08_phase2_mlp.png",
         ax_b.set_axisbelow(True); ax_b.grid(axis="y", color="0.9", linewidth=0.5)
         ax_b.spines["top"].set_visible(False); ax_b.spines["right"].set_visible(False)
         ax_b.tick_params(labelsize=8)
-        cap_b_y = top_b - chart_h - CAP_GAP
-        fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax_b, cap_b)
+            fig.tight_layout()
+        else:
+            cap_b_y = top_b - chart_h - CAP_GAP
+            fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         fig.savefig(save_path, dpi=200, bbox_inches="tight")
         plt.close(fig)
@@ -143,9 +172,11 @@ def make_mlp_figure(df=None, save_path="figures/fig08_phase2_mlp.png",
 
 
 def make_lstm_figure(df=None, save_path="figures/fig09_phase2_lstm.png",
-                     L=10, hidden=64, epochs=50, cutoff_year=2020, seed=0):
+                     L=10, hidden=64, epochs=50, cutoff_year=2020, seed=0, chart_only=False):
     """Page 'manuel' de la Phase 2.3 : courbes d'apprentissage train vs OOS (le mirage,
     9a) + hit@6 OOS vs hasard (9b)."""
+    from src.features.sequences import build_sequences, split_sequences
+    from src.models.lstm import train_lstm
 
     X, Y, _, year = build_sequences(df, L=L)
     (Xtr, Ytr), (Xte, Yte) = split_sequences(X, Y, year, cutoff_year)
@@ -188,21 +219,26 @@ def make_lstm_figure(df=None, save_path="figures/fig09_phase2_lstm.png",
     GAP_TT, GAP_SEC, LINE, CAP_GAP, chart_h = 0.018, 0.030, 0.014, 0.045, 0.165
 
     with plt.rc_context({"font.family": "serif"}):
-        fig = plt.figure(figsize=(8.5, 12))
-        fig.text(0.5, 0.985, "9.  LSTM : mémorisation vs généralisation", fontsize=15,
-                 fontweight="bold", ha="center", va="top")
+        if chart_only:
+            fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=_CO_SIZE_2)
+        else:
+            fig = plt.figure(figsize=(8.5, 12))
+            fig.text(0.5, 0.985, "9.  LSTM : mémorisation vs généralisation", fontsize=15,
+                     fontweight="bold", ha="center", va="top")
 
-        y = 0.955
-        for head, body in sections:
-            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
-            y -= GAP_TT
-            w = textwrap.fill(body, 96)
-            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
-            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+            y = 0.955
+            for head, body in sections:
+                fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+                y -= GAP_TT
+                w = textwrap.fill(body, 96)
+                fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+                y -= LINE * (w.count("\n") + 1) + GAP_SEC
+
+            # --- 9a : courbes d'apprentissage ---
+            top_a = y - 0.010
+            ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
 
         # --- 9a : courbes d'apprentissage ---
-        top_a = y - 0.010
-        ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
         ax_a.plot(ep, tr, color="#4a6f8a", linewidth=1.6, label="Entraînement (in-sample)")
         ax_a.plot(ep, te, color="#d9822b", linewidth=1.6, label="Hors-échantillon (test)")
         ax_a.axhline(BERNOULLI_FLOOR, color="crimson", linestyle="--", linewidth=1.2,
@@ -212,13 +248,17 @@ def make_lstm_figure(df=None, save_path="figures/fig09_phase2_lstm.png",
         ax_a.set_axisbelow(True); ax_a.grid(color="0.9", linewidth=0.5)
         ax_a.spines["top"].set_visible(False); ax_a.spines["right"].set_visible(False)
         ax_a.tick_params(labelsize=8)
-        cap_a_y = top_a - chart_h - CAP_GAP
-        fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax_a, cap_a)
+        else:
+            cap_a_y = top_a - chart_h - CAP_GAP
+            fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         # --- 9b : hit@6 OOS par epoch ---
-        top_b = cap_a_y - 0.055
-        ax_b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
+        if not chart_only:
+            top_b = cap_a_y - 0.055
+            ax_b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
         ax_b.plot(ep, hit, color="#4a6f8a", linewidth=1.4, marker="o", markersize=2.5,
                   label="hit@6 hors-échantillon")
         ax_b.axhline(CHANCE_HIT6, color="crimson", linestyle="--", linewidth=1.2,
@@ -228,9 +268,13 @@ def make_lstm_figure(df=None, save_path="figures/fig09_phase2_lstm.png",
         ax_b.set_axisbelow(True); ax_b.grid(color="0.9", linewidth=0.5)
         ax_b.spines["top"].set_visible(False); ax_b.spines["right"].set_visible(False)
         ax_b.tick_params(labelsize=8)
-        cap_b_y = top_b - chart_h - CAP_GAP
-        fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax_b, cap_b)
+            fig.tight_layout()
+        else:
+            cap_b_y = top_b - chart_h - CAP_GAP
+            fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         fig.savefig(save_path, dpi=200, bbox_inches="tight")
         plt.close(fig)
@@ -238,7 +282,7 @@ def make_lstm_figure(df=None, save_path="figures/fig09_phase2_lstm.png",
 
 
 def make_bayesian_figure(df=None, save_path="figures/fig10_phase2_bayesien.png",
-                         config=LOTTO_649):
+                         config=LOTTO_649, chart_only=False):
     """Page 'manuel' de la Phase 2.4 : moyennes posterieures + IC credibles 95 % par
     numero (Beta-Bernoulli, a priori uniforme), vs 6/49."""
     if df is None:
@@ -283,20 +327,24 @@ def make_bayesian_figure(df=None, save_path="figures/fig10_phase2_bayesien.png",
     GAP_TT, GAP_SEC, LINE = 0.018, 0.030, 0.014
 
     with plt.rc_context({"font.family": "serif"}):
-        fig = plt.figure(figsize=(8.5, 10.5))
-        fig.text(0.5, 0.975, "10.  Estimation bayésienne (Beta-Bernoulli)", fontsize=15,
-                 fontweight="bold", ha="center", va="top")
+        if chart_only:
+            fig, ax = plt.subplots(figsize=_CO_SIZE_1)
+        else:
+            fig = plt.figure(figsize=(8.5, 10.5))
+            fig.text(0.5, 0.975, "10.  Estimation bayésienne (Beta-Bernoulli)", fontsize=15,
+                     fontweight="bold", ha="center", va="top")
 
-        y = 0.945
-        for head, body in sections:
-            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
-            y -= GAP_TT
-            w = textwrap.fill(body, 96)
-            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
-            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+            y = 0.945
+            for head, body in sections:
+                fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+                y -= GAP_TT
+                w = textwrap.fill(body, 96)
+                fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+                y -= LINE * (w.count("\n") + 1) + GAP_SEC
 
-        top = y - 0.01
-        ax = fig.add_axes([0.12, 0.17, 0.80, top - 0.17])
+            top = y - 0.01
+            ax = fig.add_axes([0.12, 0.17, 0.80, top - 0.17])
+
         yerr = [post["post_mean"] - post["ci_low"], post["ci_high"] - post["post_mean"]]
         ax.errorbar(post["number"], post["post_mean"], yerr=yerr, fmt="o", ecolor="0.6",
                     markersize=4, capsize=2, linewidth=0.8, mfc="none", mec="0.4", zorder=2)
@@ -309,15 +357,19 @@ def make_bayesian_figure(df=None, save_path="figures/fig10_phase2_bayesien.png",
         ax.set_axisbelow(True); ax.grid(axis="y", color="0.9", linewidth=0.5)
         ax.spines["top"].set_visible(False); ax.spines["right"].set_visible(False)
 
-        fig.text(0.12, 0.17 - 0.065, textwrap.fill(cap, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax, cap)
+            fig.tight_layout()
+        else:
+            fig.text(0.12, 0.17 - 0.065, textwrap.fill(cap, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         fig.savefig(save_path, dpi=200, bbox_inches="tight")
         plt.close(fig)
     return save_path
 
 def make_cascade_figure(df=None, save_path="figures/fig11_phase2_cascade.png",
-                        n_diag=4, n_max_pred=5, n_perm=200, cutoff_year=2020):
+                        n_diag=4, n_max_pred=5, n_perm=200, cutoff_year=2020, chart_only=False):
     """Page 'manuel' de la Phase 2.5 : diagnostic n-grammes obs vs attendu (11a) +
     log-loss OOS du predicteur 'deficit => du' en fonction de n (11b, la montee = l'echec)."""
     if df is None:
@@ -375,21 +427,26 @@ def make_cascade_figure(df=None, save_path="figures/fig11_phase2_cascade.png",
     GAP_TT, GAP_SEC, LINE, CAP_GAP, chart_h = 0.018, 0.030, 0.014, 0.045, 0.165
 
     with plt.rc_context({"font.family": "serif"}):
-        fig = plt.figure(figsize=(8.5, 12))
-        fig.text(0.5, 0.985, "11.  Cascade binaire : le « numéro en retard » formalisé",
-                 fontsize=14, fontweight="bold", ha="center", va="top")
+        if chart_only:
+            fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=_CO_SIZE_2)
+        else:
+            fig = plt.figure(figsize=(8.5, 12))
+            fig.text(0.5, 0.985, "11.  Cascade binaire : le « numéro en retard » formalisé",
+                     fontsize=14, fontweight="bold", ha="center", va="top")
 
-        y = 0.955
-        for head, body in sections:
-            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
-            y -= GAP_TT
-            w = textwrap.fill(body, 96)
-            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
-            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+            y = 0.955
+            for head, body in sections:
+                fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+                y -= GAP_TT
+                w = textwrap.fill(body, 96)
+                fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+                y -= LINE * (w.count("\n") + 1) + GAP_SEC
+
+            # 11a : obs vs exp
+            top_a = y - 0.010
+            ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
 
         # 11a : obs vs exp
-        top_a = y - 0.010
-        ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
         xs = np.arange(2 ** n_diag)
         ax_a.bar(xs, obs_prop, color="#4a6f8a", width=0.7, label="Observé")
         ax_a.plot(xs, exp_prop, "o", color="crimson", markersize=5, label="Théorique i.i.d.")
@@ -398,13 +455,17 @@ def make_cascade_figure(df=None, save_path="figures/fig11_phase2_cascade.png",
         ax_a.set_ylabel("Proportion", fontsize=10)
         ax_a.legend(loc="upper right", fontsize=8, framealpha=0.95)
         style(ax_a)
-        cap_a_y = top_a - chart_h - CAP_GAP - 0.02
-        fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax_a, cap_a)
+        else:
+            cap_a_y = top_a - chart_h - CAP_GAP - 0.02
+            fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         # 11b : log-loss vs n
-        top_b = cap_a_y - 0.055
-        ax_b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
+        if not chart_only:
+            top_b = cap_a_y - 0.055
+            ax_b = fig.add_axes([0.12, top_b - chart_h, 0.80, chart_h])
         ax_b.plot(ns, ll, "o-", color="#4a6f8a", linewidth=1.6, markersize=5,
                   label="Prédicteur « déficit ⇒ dû »")
         ax_b.axhline(BERNOULLI_FLOOR, color="crimson", linestyle="--", linewidth=1.2,
@@ -414,16 +475,21 @@ def make_cascade_figure(df=None, save_path="figures/fig11_phase2_cascade.png",
         ax_b.set_ylabel("Log-loss OOS (nats)", fontsize=10)
         ax_b.legend(loc="upper left", fontsize=8, framealpha=0.95)
         style(ax_b)
-        cap_b_y = top_b - chart_h - CAP_GAP
-        fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax_b, cap_b)
+            fig.tight_layout()
+        else:
+            cap_b_y = top_b - chart_h - CAP_GAP
+            fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         fig.savefig(save_path, dpi=200, bbox_inches="tight")
         plt.close(fig)
     return save_path
 
 
-def make_synthesis_figure(ladder, mirage, save_path="figures/fig12_phase2_synthese.png"):
+def make_synthesis_figure(ladder, mirage, save_path="figures/fig12_phase2_synthese.png",
+                          chart_only=False):
     """Page 'manuel' de la Phase 2.6 : l'échelle complète de modèles converge vers le
     plancher OOS (12a) + le mirage in-sample des réseaux profonds (12b).
 
@@ -482,21 +548,26 @@ def make_synthesis_figure(ladder, mirage, save_path="figures/fig12_phase2_synthe
     GAP_TT, GAP_SEC, LINE, CAP_GAP, chart_h = 0.018, 0.030, 0.014, 0.045, 0.165
 
     with plt.rc_context({"font.family": "serif"}):
-        fig = plt.figure(figsize=(8.5, 12))
-        fig.text(0.5, 0.985, "12.  Synthèse : rien ne prédit le tirage", fontsize=15,
-                 fontweight="bold", ha="center", va="top")
+        if chart_only:
+            fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=_CO_SIZE_2)
+        else:
+            fig = plt.figure(figsize=(8.5, 12))
+            fig.text(0.5, 0.985, "12.  Synthèse : rien ne prédit le tirage", fontsize=15,
+                     fontweight="bold", ha="center", va="top")
 
-        y = 0.955
-        for head, body in sections:
-            fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
-            y -= GAP_TT
-            w = textwrap.fill(body, 96)
-            fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
-            y -= LINE * (w.count("\n") + 1) + GAP_SEC
+            y = 0.955
+            for head, body in sections:
+                fig.text(0.10, y, head, fontsize=12, fontweight="bold", va="top")
+                y -= GAP_TT
+                w = textwrap.fill(body, 96)
+                fig.text(0.10, y, w, fontsize=10.5, va="top", linespacing=1.4)
+                y -= LINE * (w.count("\n") + 1) + GAP_SEC
+
+            # --- 12a : l'échelle de modèles OOS vs plancher (barres zoomées) ---
+            top_a = y - 0.010
+            ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
 
         # --- 12a : l'échelle de modèles OOS vs plancher (barres zoomées) ---
-        top_a = y - 0.010
-        ax_a = fig.add_axes([0.12, top_a - chart_h, 0.80, chart_h])
         ax_a.bar(names, lls, color="#4a6f8a", edgecolor="white", width=0.6, zorder=3)
         ax_a.axhline(BERNOULLI_FLOOR, color="crimson", linestyle="--", linewidth=1.2,
                      zorder=4, label=f"Plancher ≈ {BERNOULLI_FLOOR:.4f}")
@@ -510,13 +581,17 @@ def make_synthesis_figure(ladder, mirage, save_path="figures/fig12_phase2_synthe
         ax_a.set_xticklabels(names, rotation=20, ha="right", fontsize=8.5)
         ax_a.legend(loc="upper left", fontsize=8, framealpha=0.95)
         style(ax_a)
-        cap_a_y = top_a - chart_h - CAP_GAP - 0.02
-        fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax_a, cap_a)
+        else:
+            cap_a_y = top_a - chart_h - CAP_GAP - 0.02
+            fig.text(0.12, cap_a_y, textwrap.fill(cap_a, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         # --- 12b : le mirage in-sample vs out-of-sample (barres groupées) ---
-        top_b = cap_a_y - 0.055
-        ax_b = fig.add_axes([0.16, top_b - chart_h, 0.72, chart_h])
+        if not chart_only:
+            top_b = cap_a_y - 0.055
+            ax_b = fig.add_axes([0.16, top_b - chart_h, 0.72, chart_h])
         labels = [m[0] for m in mirage]
         x = np.arange(len(labels)); bw = 0.36
         ins = [m[1] for m in mirage]; outs = [m[2] for m in mirage]
@@ -539,11 +614,14 @@ def make_synthesis_figure(ladder, mirage, save_path="figures/fig12_phase2_synthe
         ax_b.set_ylabel("Log-loss (nats)", fontsize=10)
         ax_b.legend(loc="upper right", fontsize=8, framealpha=0.95)
         style(ax_b)
-        cap_b_y = top_b - chart_h - CAP_GAP
-        fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
-                 fontsize=9, color="#444444", style="italic", va="top")
+        if chart_only:
+            _legende_chart_only(ax_b, cap_b)
+            fig.tight_layout()
+        else:
+            cap_b_y = top_b - chart_h - CAP_GAP
+            fig.text(0.12, cap_b_y, textwrap.fill(cap_b, 100),
+                     fontsize=9, color="#444444", style="italic", va="top")
 
         fig.savefig(save_path, dpi=200, bbox_inches="tight")
         plt.close(fig)
     return save_path
-
