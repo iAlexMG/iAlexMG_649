@@ -27,6 +27,25 @@ It debunks two fallacies on real data: the **overdue-number myth** ("number 49 i
 overdue") and the **hot-number myth** ("number 5 is hot"). Under independence,
 P(number drawn next | history) stays 6/49 ≈ 0.1224, regardless of the past.
 
+## État du projet / Project status
+
+**FR.** Les phases 0 à 2 sont terminées : validation des données (figure 01), six tests
+statistiques (figures 02 à 07), puis la preuve par l'apprentissage automatique, de la régression
+logistique au LSTM, et la synthèse (figures 08 à 12). Aucun modèle ne bat le plancher d'entropie
+hors échantillon. Les dix documents formatifs de `docs_formatifs/` sont rédigés et publiés sur
+[ialexmg.ca](https://ialexmg.ca).
+
+Reste à faire : la phase 3 (scripts vidéo FR et EN) et la version anglaise des rapports et des
+documents formatifs.
+
+**EN.** Phases 0 to 2 are complete: data validation (figure 01), six statistical tests
+(figures 02-07), then the machine-learning evidence, from logistic regression to LSTM, and the
+synthesis (figures 08-12). No model beats the out-of-sample entropy floor. The ten study documents
+in `docs_formatifs/` are written and published on [ialexmg.ca](https://ialexmg.ca).
+
+Remaining: phase 3 (FR and EN video scripts) and English versions of the reports and study
+documents.
+
 ## Data source / Source des données
 
 Dataset: **"Lotto 6/49 Historical Dataset (1982-2025)"** by **markkruger** (Kaggle).
