@@ -11,7 +11,7 @@ plus dans l'image — c'est tout le but de ce script.
 
 USAGE (depuis n'importe où, dans l'env du projet) :
     conda run -n machine-learning python "<...>/par_iAlexMG/make_site_figures.py"
-puis, pour publier vers le site, depuis la racine le dossier racine :
+puis, pour publier vers le site, depuis le dossier qui contient iAlexMG.ca :
     python iAlexMG.ca/tools/sync-site.py machine-learning
 
 Les figures 8 (MLP), 9 (LSTM) et 12 (synthèse) entraînent des modèles PyTorch :
